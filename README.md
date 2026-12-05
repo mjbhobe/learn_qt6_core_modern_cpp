@@ -1,0 +1,1 @@
+# learn_qt6_core_modern_cpp
