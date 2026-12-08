@@ -2,15 +2,15 @@
 
 *Part 1: Environment and Tooling · Lesson 6 of 44*
 
-LoanCalc works. It reads its input, refuses nonsense, and prints a schedule that ends at exactly zero. But look at how it's organized: seven files in one folder, compiled straight into one executable, and the only way to know it still works is to run it and squint at the output.
+LoanCalc works. It reads its input, refuses nonsense, and prints a schedule that ends at exactly zero. But look at how it's organized: seven files in one folder, compiled straight into one executable, and the only way to know it still works is to run it and squint at the output 😆.
 
-That's fine for a tool you write once. It won't hold up for the two projects we're about to start. So in this last setup lesson we'll:
+That's fine for a tool you write once. It won't hold up for the two projects we're about to start. So in this lesson we'll implement some _best practices_:
 
-- split LoanCalc into a **static library** with all the logic, and a thin **executable** on top,
-- move the shared compiler settings into a reusable **CMake module**,
-- add **unit tests** with **Qt Test**, run by **CTest**, from Qt Creator and from a terminal,
-- fix the bug the tests find (yes, there's another one),
-- and settle the **folder layout** that the personal finance ledger and the feed aggregator will both use.
+- Split LoanCalc into a **static library** with all the logic, and a thin **executable** on top,
+- Move the shared compiler settings into a reusable **CMake module**,
+- Add **unit tests** with **Qt Test**, run by **CTest**, from Qt Creator and from a terminal,
+- Fix the bug the tests find (yes, there's another one that we have not covered yet 😅),
+- And, settle the **folder layout** that the personal finance ledger and the feed aggregator will both use.
 
 By the end, LoanCalc is the template you'll copy when we start each big project.
 
@@ -18,7 +18,9 @@ By the end, LoanCalc is the template you'll copy when we start each big project.
 
 ## Why split into a library?
 
-The idea is simple. Everything that *does* something goes into a library. The executable just reads input, calls the library, and prints. Then anything else that needs the logic, like a test program, links the same library.
+The idea is simple. Everything that *does* something goes into a library. The executable just reads input, calls the library, and prints. Then anything else that needs the logic, like a test program, links the same library. 
+
+The core function of this program is to calculate a loan amortization (or EMI or payout) schedule given the loan terms. That core function should sit in a library, so that any _front-end_ can call it. Our `main()` is just type of _front-end_, which should include the logic that _displays_ the schedule on console. Similarly, there could be a _GUI front-end_ that displays the schedule in a grid.
 
 Three wins:
 
@@ -42,16 +44,16 @@ We still link Qt itself as shared libraries, the way Qt's installer gives it to 
 
 ## The new layout
 
-Here's where we're going:
+Here's what the new layout of `LoanCalc` will look like.
 
-```text
+```bash
 LoanCalc/
-├── CMakeLists.txt              top level: project settings, Qt, subfolders
+├── CMakeLists.txt             # top level: project settings, Qt, subfolders
 ├── cmake/
-│   └── ProjectWarnings.cmake   reusable CMake helper
+│   └── ProjectWarnings.cmake  # CMake helper functions
 ├── src/
-│   ├── core/                   loancalc_core: the static library
-│   │   ├── CMakeLists.txt
+│   ├── core/                  # loancalc_core: the static library
+│   │   ├── CMakeLists.txt     # it's own CMakeLists.txt & code/header files
 │   │   ├── money.h / money.cpp
 │   │   ├── amortization.h / amortization.cpp
 │   │   └── cliargs.h / cliargs.cpp
@@ -85,8 +87,10 @@ Then move the files from a terminal.
 ```bash
 cd ~/dev/qt-series/LoanCalc
 mkdir -p cmake src/core src/app tests
-mv money.h money.cpp amortization.h amortization.cpp cliargs.h cliargs.cpp src/core/
-mv main.cpp schedulereport.h schedulereport.cpp src/app/
+# note the shortcut syntax!
+# there is NO SPACE on either side of , or the .
+mv {money,amortization,cliargs}.{h,cpp} src/core/
+mv main.cpp schedulereport.{h,cpp} src/app/
 ```
 
 **Windows (PowerShell):**
@@ -106,14 +110,14 @@ We don't need to change a single `#include` line. You'll see why when we write t
 
 ## Step 2: A reusable warnings module
 
-In Lesson 4 we put `-Wall -Wextra -Wpedantic` directly on the executable. Now we have three kinds of targets (library, app, tests) and every one of them should get the same warnings. Copy-pasting the flags three times is how they drift apart.
+In Lesson 4 we put `-Wall -Wextra -Wpedantic` directly on the executable. Now we have three kinds of targets (library, app, tests) and every one of them should get the same warnings. Copy-pasting the flags three times is not a good coding practice 😦.
 
 So we write a tiny **CMake module**: a `.cmake` file holding a function we can `include` and call. Create **`cmake/ProjectWarnings.cmake`**:
 
 ```cmake
 # enable_project_warnings(<target>)
 #
-# Turns on the clang warnings we want on every target we build.
+# Turns on the clang compiler warning flags.
 # Kept in its own file so every project in the series can share it.
 function(enable_project_warnings target)
     target_compile_options(${target} PRIVATE
@@ -221,8 +225,6 @@ The test is simple: **does it show up in your public headers?**
 - The include folder `src/core` is where our public headers live, so it's **PUBLIC** too. That's why `main.cpp` and the tests can write `#include "amortization.h"` without any path, and why we didn't have to edit a single include line after moving the files.
 - If the library used, say, `<cmath>` only inside its `.cpp` files and some other library only in its implementation, that other library would be **PRIVATE**.
 
-This is what people mean by "transitive" usage requirements: link one target, and you automatically get what its public headers need. Get it right and nobody using your library ever writes an include path by hand.
-
 ---
 
 ## Step 5: The executable
@@ -267,23 +269,29 @@ to:
 
 We'll uncomment it in a few minutes once the tests exist.
 
-Now build (**Ctrl+B**, or **Cmd+B** on macOS). The project tree shows three groups: the top level, `src/core` with the `loancalc_core` target, and `src/app` with `loancalc`.
+The project tree shows three groups: the top level, `src/core` with the `loancalc_core` target, and `src/app` with `loancalc`.
 
-[SCREENSHOT 1: Projects view showing the new layout, with loancalc_core and loancalc targets and their files]
+![Qt Creator: New Project Layout](images/qt-creator-loancalc-ch06.png)
 
-Run it. Your command-line arguments from Lesson 5 should still be set, and the output is identical. Same program, better shape.
+Now build it (**Ctrl+B**, or **Cmd+B** on macOS). In the **Compile Output** pane you'll notice the sub-targets `loancalc_core` and `loancalc` being built.
+
+![Qt Creator: Multi-target build](images/qt-creator-loancalc-ch06-compiler-output.png)
+
+Run it (**Ctrl+R**, or **Cmd+R** on macOS). Your command-line arguments from Lesson 5 should still be set, and the output is identical. Same program, better shape.
 
 Where's the executable now? On Linux and macOS it's `src/app/loancalc` inside the build folder, mirroring the source layout. On Windows it's `loancalc.exe` in the top of the build folder, because `qt_standard_project_setup()` sends all Windows executables there (so they sit next to each other and their DLLs are easy to find).
+
+![Qt Creator: program location](images/qt-creator-loancalc-ch06-prog-loc.png)
 
 ---
 
 ## Unit tests with Qt Test
 
-**Qt Test** is Qt's unit testing framework. It's small and needs nothing outside Qt, which is why we use it. If you've used GoogleTest or Catch2, the ideas map across directly.
+**Qt Test** is Qt's unit testing framework. It's small and needs nothing outside Qt, which is why we use it. If you've used `GoogleTest` or `Catch2`, the ideas map across directly.
 
 The basics:
 
-- A **test case** is a class derived from `QObject`, with the `Q_OBJECT` macro.
+- A **test case** is a class derived from `QObject`, with the `Q_OBJECT` macro (Lesson 7 explains `QObject` and `Q_OBJECT` macro))
 - Every **private slot** in that class is a **test function**. Qt Test finds and runs them in order. (A *slot* is a special kind of member function that Qt's meta-object system knows about. Lesson 8 explains them properly. For now, read `private slots:` as "a list of test functions".)
 - Inside a test function, you check things with macros:
   - `QVERIFY(condition)` fails if the condition is false.
@@ -583,7 +591,7 @@ FAIL!  : TestAmortization::zeroRateLoan() Compared values are not the same
    Loc: [/home/you/dev/qt-series/LoanCalc/tests/tst_amortization.cpp(95)]
 ```
 
-[SCREENSHOT 3: Test Results pane with every test green except zeroRateLoan, which is red with its failure message]
+![Qt Creator: Test Results](images/qt-creator-test-results.png)
 
 The actual value on your machine may be different; it depends on your CPU. Either way, it's garbage. Double-click the failure in Test Results and Qt Creator jumps to the failing line.
 
@@ -631,7 +639,7 @@ Comparing a `double` with `== 0.0` is normally a red flag. Here it's fine: `rate
 
 Run all tests again. All green.
 
-[SCREENSHOT 4: Test Results pane with every test passing]
+![Qt Creator: Test Results - All Passed](images/qt-creator-test-results-all-passed.png)
 
 ### From a terminal with CTest
 
@@ -677,8 +685,6 @@ Test project /home/you/dev/qt-series/LoanCalc/build/terminal-debug
 ```
 
 `--output-on-failure` prints a test's full output only when it fails, which keeps passing runs quiet.
-
-[SCREENSHOT 5: Konsole on Manjaro showing ctest output with both tests passing]
 
 ### Running one test executable directly
 
@@ -799,13 +805,3 @@ In **Part 2** we get into Qt itself. **Lesson 7** starts with `QObject`, the bas
 
 See you there.
 
----
-
-## Sources
-
-All accessed December 5, 2026.
-
-- [qt_add_library](https://doc.qt.io/qt-6.12/qt-add-library.html), Qt 6.12 documentation. Library types and the default type when none is given.
-- [qt_standard_project_setup](https://doc.qt.io/qt-6.12/qt-standard-project-setup.html), Qt 6.12 documentation. Windows executable output folder.
-- [Qt Test Overview](https://doc.qt.io/qt-6.12/qtest-overview.html), Qt 6.12 documentation. Test functions, data-driven tests, command-line options, and building tests with CMake and CTest.
-- [Create CTest Based Tests](https://doc.qt.io/qtcreator/creator-how-to-create-ctests.html), Qt Creator documentation. Registering tests with `enable_testing()` and `add_test()`.
