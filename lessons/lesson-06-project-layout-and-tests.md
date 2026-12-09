@@ -57,7 +57,7 @@ LoanCalc/
 │   │   ├── money.h / money.cpp
 │   │   ├── amortization.h / amortization.cpp
 │   │   └── cliargs.h / cliargs.cpp
-│   └── app/                    loancalc: the executable
+│   └── app/                   # loancalc: the executable
 │       ├── CMakeLists.txt
 │       ├── main.cpp
 │       └── schedulereport.h / schedulereport.cpp

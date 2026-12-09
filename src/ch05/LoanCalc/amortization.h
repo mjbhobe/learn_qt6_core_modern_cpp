@@ -10,9 +10,9 @@ namespace loancalc {
 
   // What the borrower signed up for.
   struct LoanTerms {
-      Amount principal         = 0;   // in minor units
+      Amount principal = 0;           // in minor units
       double annualRatePercent = 0.0; // 8.5 means 8.5% a year
-      int months               = 0;   // number of monthly payments
+      int months = 0;                 // number of monthly payments
       QDate firstDueDate;             // date of the first payment
   };
 
@@ -20,9 +20,9 @@ namespace loancalc {
   struct Installment {
       int number = 0;
       QDate dueDate;
-      Amount payment        = 0;
-      Amount interest       = 0;
-      Amount principal      = 0;
+      Amount payment = 0;
+      Amount interest = 0;
+      Amount principal = 0;
       Amount closingBalance = 0;
   };
 

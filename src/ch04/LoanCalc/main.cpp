@@ -12,10 +12,10 @@ int main(int argc, char *argv[])
 
   // Hard-coded for now. Lesson 5 reads these from the command line.
   const loancalc::LoanTerms terms{
-      .principal         = loancalc::toMinorUnits(500000.00),
+      .principal = loancalc::toMinorUnits(500000.00),
       .annualRatePercent = 8.5,
-      .months            = 24,
-      .firstDueDate      = QDate(2027, 1, 31),
+      .months = 24,
+      .firstDueDate = QDate(2027, 1, 31),
   };
 
   const auto schedule = loancalc::buildSchedule(terms);

@@ -32,7 +32,7 @@ namespace loancalc {
         "Due date", "Payment", "Interest", "Principal", "Balance");
     std::println("{}", std::string(ruleWidth, '-'));
 
-    Amount totalPaid     = 0;
+    Amount totalPaid = 0;
     Amount totalInterest = 0;
     for (const Installment &row: schedule) {
       std::println("{:>3}  {:<10}  {:>12}  {:>12}  {:>12}  {:>14}", row.number,

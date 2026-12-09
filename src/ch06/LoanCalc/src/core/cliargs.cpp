@@ -11,9 +11,9 @@ namespace loancalc {
   namespace {
 
     // Sanity limits. Anything outside these is almost certainly a typo.
-    constexpr double maxPrincipal         = 1'000'000'000'000.0;
+    constexpr double maxPrincipal = 1'000'000'000'000.0;
     constexpr double maxAnnualRatePercent = 100.0;
-    constexpr int maxMonths               = 600; // 50 years
+    constexpr int maxMonths = 600; // 50 years
 
     ParsedArguments failure(std::string message)
     {
@@ -38,7 +38,7 @@ namespace loancalc {
     }
 
     // toDouble() and toInt() always use the C locale: "8.5", never "8,5".
-    bool ok                = false;
+    bool ok = false;
     const double principal = args.at(1).toDouble(&ok);
     if (!ok || !std::isfinite(principal) || principal <= 0.0 ||
         principal > maxPrincipal) {
@@ -73,10 +73,10 @@ namespace loancalc {
     }
 
     const LoanTerms terms{
-        .principal         = toMinorUnits(principal),
+        .principal = toMinorUnits(principal),
         .annualRatePercent = rate,
-        .months            = months,
-        .firstDueDate      = firstDueDate,
+        .months = months,
+        .firstDueDate = firstDueDate,
     };
     return ParsedArguments{terms, {}};
   }

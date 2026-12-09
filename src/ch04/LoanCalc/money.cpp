@@ -14,7 +14,7 @@ namespace loancalc {
 
   std::string formatAmount(Amount minorUnits)
   {
-    const bool negative   = minorUnits < 0;
+    const bool negative = minorUnits < 0;
     const Amount absolute = negative ? -minorUnits : minorUnits;
     return std::format(
         "{}{}.{:02}", negative ? "-" : "", absolute / 100, absolute % 100);
