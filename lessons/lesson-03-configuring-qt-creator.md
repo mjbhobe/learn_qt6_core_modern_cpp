@@ -144,7 +144,8 @@ The auto-detected kit should be called something like **Desktop Qt 6.12.1 llvm-m
 
 If you also see a **MinGW** kit (GCC) or an **MSVC** kit, ignore them. Better still, remove MinGW and MSVC with the Maintenance Tool so you don't pick one by accident.
 
-[SCREENSHOT 7: Kits tab on Windows 11, the llvm-mingw kit selected with all fields visible]
+> [!Note]
+> **TODO:** Add screenshot of Kits tab on Windows 11, the llvm-mingw kit selected with all fields visible
 
 ### macOS
 
@@ -158,8 +159,6 @@ The auto-detected kit is usually called **Qt 6.12.1 for macOS**, and it already 
    - **CMake Tool**: the Qt-installed CMake
    - **CMake generator**: **Ninja**
 3. Click **Make Default**, then **Apply**.
-
-[SCREENSHOT 8: Kits tab on macOS, the Qt 6.12.1 for macOS kit selected with all fields visible]
 
 ### A healthy kit has no warning icons
 
@@ -184,6 +183,11 @@ Time to prove the kit works end to end: CMake configure, compile, link, run and 
 6. **Kit Selection**: tick only your clang kit from above. 
 ![Qt Creator Project Kit Selection](images/qt-creator-project-kit-selection.png)
 7. Click **Next**, then **Finish**.
+
+> [!Note]
+> All the projects created in this series go into sub-folders of the `src` folder, and within a chapter sub-folder under `src`. I will refer to this `src` folder as `${SRC_ROOT}` in all future lessons. Projects in `lesson-XX...` are in folder `${SRC_ROOT}/chXX`.
+>
+> Find this project in `${SRC_ROOT}/ch03/EnvCheck` folder.
 
 Qt Creator generates a `CMakeLists.txt` and a `main.cpp`, then runs CMake straight away. Watch the **General Messages** pane at the bottom; it should end with something like "Build files have been written to...".
 

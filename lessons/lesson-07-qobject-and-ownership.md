@@ -83,18 +83,18 @@ public:
 
 `Q_OBJECT` declares a handful of extra members: a static `QMetaObject` describing the class, and a few functions that return it. Somebody has to *define* those members, and that somebody is **moc**, the Meta-Object Compiler.
 
-moc is a code generator that ships with Qt. It reads your header, finds classes with `Q_OBJECT`, and writes a `moc_<header>.cpp` file full of tables and glue code. You met it in Lesson 6: `qt_standard_project_setup()` turns on CMake's **AUTOMOC**, which runs moc for you on every header listed in a target that contains `Q_OBJECT`.
+`moc` is a code generator that ships with Qt. It reads your header, finds classes with `Q_OBJECT`, and writes a `moc_<header>.cpp` file full of tables and glue code. The `qt_standard_project_setup()` call in `CMakeLists.txt` turns on CMake's **AUTOMOC**, which runs `moc` for you on every header listed in a target that contains `Q_OBJECT`.
 
-Two habits keep moc happy:
+Two habits that keep `moc` happy:
 
 - **Always add `Q_OBJECT`** to a `QObject` subclass, even if you don't think you need it yet. Without it, `qobject_cast`, `findChild<T>()`, signals and the class name all quietly break or refuse to compile.
 - **List your headers** in `qt_add_library` or `qt_add_executable`. AUTOMOC only scans the files it knows about.
 
-We'll open up moc's output and read it in Lesson 10. For now, treat it as a black box that makes the `Q_OBJECT` features work.
+We'll look at `moc`'s output and read it in Lesson 10. For now, treat it as a black box that makes the `Q_OBJECT` features work.
 
 ### The constructor convention
 
-Notice the constructor: `explicit`, with `QObject *parent = nullptr` as the **last** parameter. That's the convention throughout Qt, and it's worth following in your own classes:
+Notice the constructor: `explicit`, with `QObject *parent = nullptr` as the **last** parameter. That's the convention throughout Qt, and should be used in your `QObject` derived (direct or indirect) classes as well:
 
 - the parent is always last, so it reads the same everywhere,
 - it defaults to `nullptr`, so a top-level object needs no extra argument,
