@@ -185,7 +185,7 @@ Time to prove the kit works end to end: CMake configure, compile, link, run and 
 7. Click **Next**, then **Finish**.
 
 > [!Note]
-> All the projects created in this series go into sub-folders of the `src` folder, and within a chapter sub-folder under `src`. I will refer to this `src` folder as `${SRC_ROOT}` in all future lessons. Projects in `lesson-XX...` are in folder `${SRC_ROOT}/chXX`.
+> All the projects created in this series go into sub-folders of the `src` folder, and within a chapter sub-folder under `src`. I will refer to this `src` folder as `${SRC_ROOT}` in all future lessons. Projects in `lesson-XX...` are in folder `${SRC_ROOT}/lesson-XX`.
 >
 > Find this project in `${SRC_ROOT}/ch03/EnvCheck` folder.
 
