@@ -316,9 +316,9 @@ std::vector<ReportLine> collectEnvironment()
     std::vector<ReportLine> lines;
 
     lines.push_back({"Application",
-                     std::format("{} {}",
-                                 QCoreApplication::applicationName().toStdString(),
-                                 QCoreApplication::applicationVersion().toStdString())});
+        std::format("{} {}",
+        QCoreApplication::applicationName().toStdString(),
+        QCoreApplication::applicationVersion().toStdString())});
     lines.push_back({"Compiler", compilerName()});
     lines.push_back({"C++ standard (__cplusplus)", std::format("{}", __cplusplus)});
     lines.push_back({"Standard library", standardLibraryName()});
