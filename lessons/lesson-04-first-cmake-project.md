@@ -528,7 +528,6 @@ In Lesson 6 we'll move these flags into a small reusable CMake function.
 
 3. Immediately after successful build, the program starts executing and Qt Creator activates the **Application Output** tab at the bottom, which should show content like this. 
 
-
 The numbers come from the program itself, for an illustrative loan of `500,000.00 at 8.5% a year over 24 months`. I've cut the middle rows:
 
 ![Qt Creator - Application Output](images/qt-creator-application-output.png)
@@ -594,7 +593,7 @@ Also notice a file called `CMakeLists.txt.user` in your *source* folder. That's 
 
 ```text
 build/
-CMakeLists.txt.user*
+CMakeLists.txt.user
 ```
 
 ---
@@ -613,7 +612,8 @@ We'll build into `build/terminal-debug` so we don't trample on Qt Creator's fold
 cd ~/dev/qt-series/LoanCalc
 
 # run cmake to build intermediate build files
-~/Qt/Tools/CMake/bin/cmake -S . -B build/terminal-debug -G Ninja \
+~/Qt/Tools/CMake/bin/cmake -S . \
+    -B build/terminal-debug -G Ninja \
     -DCMAKE_BUILD_TYPE=Debug \
     -DCMAKE_CXX_COMPILER=clang++ \
     -DCMAKE_PREFIX_PATH="$HOME/Qt/6.12.1/gcc_64" \
@@ -630,7 +630,7 @@ Here's a screenshot of my terminal showing everything _before_ I run the `loanca
 
 ![Terminal Build](images/terminal-build.png)
 
-After I run, here is what the output looks like on terminal - same as in Qt Creator's **Application Output** tab.
+After I run `./build/terminal-debug/loancalc`, here is what the output looks like on terminal - same as in Qt Creator's **Application Output** tab.
 
 ![Terminal Run](images/terminal-run.png)
 
