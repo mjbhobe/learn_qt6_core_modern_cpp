@@ -185,9 +185,9 @@ Time to prove the kit works end to end: CMake configure, compile, link, run and 
 7. Click **Next**, then **Finish**.
 
 > [!Note]
-> All the projects created in this series go into sub-folders of the `src` folder, and within a chapter sub-folder under `src`. I will refer to this `src` folder as `${SRC_ROOT}` in all future lessons. Projects in `lesson-XX...` are in folder `${SRC_ROOT}/lesson-XX`.
+> All the projects created in this series go into sub-folders of the `src` folder. Each lesson has a sub-folder under `src` in which all projects of that lesson go. For example, projects of `lesson-03` will go under `src/lesson-03` and so on. Henceforth, I will refer to this `src` folder as `${SRC_ROOT}`
 >
-> Find this project in `${SRC_ROOT}/ch03/EnvCheck` folder.
+> Find this project in `${SRC_ROOT}/lesson-03/EnvCheck` folder.
 
 Qt Creator generates a `CMakeLists.txt` and a `main.cpp`, then runs CMake straight away. Watch the **General Messages** pane at the bottom; it should end with something like "Build files have been written to...".
 

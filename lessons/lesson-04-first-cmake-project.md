@@ -44,13 +44,16 @@ Same wizard as Lesson 3:
 
 1. **File > New Project...**
 2. **Application (Qt) > Qt Console Application**, then **Choose...**
-3. **Name**: `LoanCalc`. **Create in**: your series folder, for example `~/dev/qt-series` (Windows: `C:\dev\qt-series`, macOS: `~/dev/qt-series`). Click **Next**.
+3. **Name**: `LoanCalc`. **Create in**: your series folder, for example `${SRC_ROOT}/lesson-04. Click **Next**.
 4. **Build system**: **CMake**. **Next**.
 5. **Translation File**: **<none>**. **Next**.
 6. **Kit Selection**: tick only your clang kit & **Debug** and **Release** below. 
 7. Click **Next**, then **Finish**.
 
 ![Qt Creator - New LoanCalc project](images/loancalc-new-project.png)
+
+> [!Note]
+> All the projects created in this series go into sub-folders of the `src` folder. Each lesson has a sub-folder under `src` in which all projects of that lesson go. For example, projects of `lesson-03` will go under `src/lesson-04` and so on. Henceforth, I will refer to this `src` folder as `${SRC_ROOT}`
 
 Open the generated `CMakeLists.txt` and have a look before we replace it. Depending on your Qt Creator version, you'll _may_ see some or all of these:
 
@@ -78,7 +81,7 @@ Create each file with **File > New File...** and pick **C/C++ > C++ Header File*
 >
 > On Linux/Mac, there is a faster way to create _empty_ new files. 
 > * Start your terminal
-> * Navigate to the project folder (the `LoanCalc` folder you choose in the "Project Location" dialog above)
+> * Navigate to the project folder (the `${SRC_ROOT}/lesson-04/LoanCalc` folder)
 > * Type in `touch money.h money.cpp amortization.h amortization.cpp schedulereport.h schedulereport.cpp` to create all the files at once. These are empty/blank files as noted above.
 
 ### Money as whole numbers
@@ -158,9 +161,7 @@ payment = P * r * (1 + r)^n / ((1 + r)^n - 1)
 #pragma once
 
 #include "money.h"
-
 #include <QDate>
-
 #include <vector>
 
 namespace loancalc {
@@ -316,16 +317,16 @@ void printSchedule(const LoanTerms &terms, const std::vector<Installment> &sched
     std::println("");
 
     std::println("{:>3}  {:<10}  {:>12}  {:>12}  {:>12}  {:>14}",
-                 "#", "Due date", "Payment", "Interest", "Principal", "Balance");
+        "#", "Due date", "Payment", "Interest", "Principal", "Balance");
     std::println("{}", std::string(ruleWidth, '-'));
 
     Amount totalPaid = 0;
     Amount totalInterest = 0;
     for (const Installment &row : schedule) {
         std::println("{:>3}  {:<10}  {:>12}  {:>12}  {:>12}  {:>14}",
-                     row.number, isoDate(row.dueDate),
-                     formatAmount(row.payment), formatAmount(row.interest),
-                     formatAmount(row.principal), formatAmount(row.closingBalance));
+            row.number, isoDate(row.dueDate),
+            formatAmount(row.payment), formatAmount(row.interest),
+            formatAmount(row.principal), formatAmount(row.closingBalance));
         totalPaid += row.payment;
         totalInterest += row.interest;
     }
