@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 
 project(LoanCalc
     VERSION 0.3.0
-    DESCRIPTION "Loan repayment schedule calculator with cmdline args"
+    DESCRIPTION "Loan repayment schedule calculator"
     LANGUAGES CXX
 )
 
@@ -23,8 +23,11 @@ include(ProjectWarnings)
 
 add_subdirectory(src/core)
 add_subdirectory(src/app)
+add_subdirectory(tests)
 
-if(LOANCALC_BUILD_TESTS)
-    enable_testing()
-    add_subdirectory(tests)
-endif()
+
+
+# if(LOANCALC_BUILD_TESTS)
+#     enable_testing()
+#     add_subdirectory(tests)
+# endif()

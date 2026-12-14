@@ -20,7 +20,7 @@ By the end, LoanCalc is the template you'll copy when we start each big project.
 
 The idea is simple. Everything that *does* something goes into a library. The executable just reads input, calls the library, and prints. Then anything else that needs the logic, like a test program, links the same library. 
 
-The core function of this program is to calculate a loan amortization (or EMI or payout) schedule given the loan terms. That core function should sit in a library, so that any _front-end_ can call it. Our `main()` is just type of _front-end_, which should include the logic that _displays_ the schedule on console. Similarly, there could be a _GUI front-end_ that displays the schedule in a grid.
+The core function of this program is to calculate a loan amortization (or EMI or payout) schedule given the loan terms. That core function should sit in a library, so that any _front-end_ can call it. Our `main()` is just one type of _front-end_, which should include the logic that _displays_ the schedule on console. Similarly, there could be a _GUI front-end_ that displays the schedule in a grid/table on a GUI front-end.
 
 Three wins:
 
@@ -85,7 +85,7 @@ Then move the files from a terminal.
 **Linux and macOS:**
 
 ```bash
-cd ~/dev/qt-series/LoanCalc
+cd ${SRC_ROOT}/lesson-06/LoanCalc
 mkdir -p cmake src/core src/app tests
 # note the shortcut syntax!
 # there is NO SPACE on either side of , or the .
@@ -96,13 +96,11 @@ mv main.cpp schedulereport.{h,cpp} src/app/
 **Windows (PowerShell):**
 
 ```powershell
-cd C:\dev\qt-series\LoanCalc
+cd ${SRC_ROOT}\LoanCalc
 New-Item -ItemType Directory -Force cmake, src\core, src\app, tests | Out-Null
 Move-Item money.h, money.cpp, amortization.h, amortization.cpp, cliargs.h, cliargs.cpp src\core\
 Move-Item main.cpp, schedulereport.h, schedulereport.cpp src\app\
 ```
-
-Using Git? Use `git mv` instead of `mv`, so the history follows the files.
 
 We don't need to change a single `#include` line. You'll see why when we write the library's `CMakeLists.txt`.
 
@@ -578,9 +576,9 @@ Save. Qt Creator re-runs CMake and two new targets appear: `tst_money` and `tst_
 
 Qt Creator scans your project for Qt Test code and for tests registered with CTest. To see them, open the sidebar's view dropdown (the one that normally says **Projects**) and choose **Tests**.
 
-Run them all with **Tools > Tests > Run All Tests**. Results appear in the **Test Results** output pane, with a green or red marker for every test function and every data row.
+![Qt Creator: The Tests view in the sidebar listing TestMoney and TestAmortization with their test functions](images/qt-creator-loancalc-ch06-with-tests.png)
 
-[SCREENSHOT 2: The Tests view in the sidebar listing TestMoney and TestAmortization with their test functions]
+Run them all with **Tools > Tests > Run All Tests**. Results appear in the **Test Results** output pane, with a green or red marker for every test function and every data row.
 
 You'll get one red line:
 
@@ -648,7 +646,7 @@ Using the terminal build folder from Lesson 4, build, then run `ctest`.
 **Linux:**
 
 ```bash
-cd ~/dev/qt-series/LoanCalc
+cd ${SRC_HOME}/lesson-06/LoanCalc
 ~/Qt/Tools/CMake/bin/cmake --build build/terminal-debug
 ~/Qt/Tools/CMake/bin/ctest --test-dir build/terminal-debug --output-on-failure
 ```
@@ -656,7 +654,7 @@ cd ~/dev/qt-series/LoanCalc
 **Windows (PowerShell):**
 
 ```powershell
-cd C:\dev\qt-series\LoanCalc
+cd ${SRC_HOME}\lesson-06\LoanCalc
 $env:PATH = "C:\Qt\Tools\llvm-mingw2217_64\bin;C:\Qt\Tools\Ninja;$env:PATH"
 C:\Qt\Tools\CMake_64\bin\cmake.exe --build build\terminal-debug
 C:\Qt\Tools\CMake_64\bin\ctest.exe --test-dir build\terminal-debug --output-on-failure
@@ -665,7 +663,7 @@ C:\Qt\Tools\CMake_64\bin\ctest.exe --test-dir build\terminal-debug --output-on-f
 **macOS:**
 
 ```bash
-cd ~/dev/qt-series/LoanCalc
+cd ${SRC_HOME}/lesson-06/LoanCalc
 ~/Qt/Tools/CMake/CMake.app/Contents/bin/cmake --build build/terminal-debug
 ~/Qt/Tools/CMake/CMake.app/Contents/bin/ctest --test-dir build/terminal-debug --output-on-failure
 ```
@@ -725,30 +723,30 @@ Everything we did today becomes the starting point for both running projects. He
 
 **The personal finance ledger** (starts in Part 5):
 
-```text
+```bash
 ledger/
 ├── CMakeLists.txt
 ├── cmake/
 │   └── ProjectWarnings.cmake
 ├── src/
-│   ├── core/        ledger_core: transactions, categories, CSV import, storage
-│   └── app/         ledger: main.cpp, command handling, console reports
-├── tests/           one tst_*.cpp per area of the core library
-└── testdata/        small sample CSV statements that the tests read
+│   ├── core/        # ledger_core: transactions, categories, CSV import, storage
+│   └── app/         # ledger: main.cpp, command handling, console reports
+├── tests/           # one tst_*.cpp per area of the core library
+└── testdata/        # small sample CSV statements that the tests read
 ```
 
 **The feed and market-data aggregator** (starts in Part 6):
 
-```text
+```bash
 aggregator/
 ├── CMakeLists.txt
 ├── cmake/
 │   └── ProjectWarnings.cmake
 ├── src/
-│   ├── core/        aggregator_core: feed parsing, price data, merging
-│   └── service/     aggregator: the long-running service and its HTTP API
-├── tests/           one tst_*.cpp per area of the core library
-└── testdata/        saved RSS and JSON responses, so tests never touch the network
+│   ├── core/        # aggregator_core: feed parsing, price data, merging
+│   └── service/     # aggregator: the long-running service and its HTTP API
+├── tests/           # one tst_*.cpp per area of the core library
+└── testdata/        # saved RSS and JSON responses, so tests never touch the network
 ```
 
 The rules that go with the layout:
@@ -767,7 +765,7 @@ If you use Git, start each project with the `.gitignore` from Lesson 4:
 
 ```text
 build/
-CMakeLists.txt.user*
+CMakeLists.txt.user
 ```
 
 ---
