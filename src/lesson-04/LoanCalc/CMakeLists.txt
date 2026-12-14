@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(LoanCalc4
+project(LoanCalc
     VERSION 0.1.0
     DESCRIPTION "Loan repayment schedule calculator"
     LANGUAGES CXX

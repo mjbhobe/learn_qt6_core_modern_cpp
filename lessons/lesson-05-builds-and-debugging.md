@@ -68,31 +68,33 @@ Every Qt console app can get its arguments from `QCoreApplication::arguments()`.
 
 That second point is why we use it instead of raw `argv`. On Windows, `argv` uses the system's legacy code page, and anything outside it gets mangled. `arguments()` handles that for us.
 
-For LoanCalc we'll accept:
+For `LoanCalc` we'll accept:
 
 ```text
 loancalc <principal> <annual-rate-%> <months> [first-due-date]
 ```
 
-This is simple enough to parse by hand - for simplicity, we assume the order above and first-due date to be optional (so 4 or 5 args). For anything with options and flags, Qt has `QCommandLineParser`, which we'll use properly in Lesson 14.
+This is simple enough to parse by hand - for simplicity, we assume the order above and first-due date to be optional (so 4 or 5 args). For anything with options and arguments, Qt has `QCommandLineParser`, which we'll use properly in Lesson 14.
 
 > [!Note]
-> In practice I wouldn't impose this order limitation on command line args. I'd use options like `-p <principle> -r <rate> -m <months> [-d first_due_date]`, so I can pass in the args in any order - the prefix tells me which arg it is. But this is a simpler program as noted. So we'll live with this exception for now - no sweat 😅.
+> In practice I wouldn't impose this order on command line args - that's bad coding practice! Instead, I'd use options & arguments like `-p <principle> -r <rate> -m <months> [-d first_due_date]`, so I can pass in the args (option + argument) in any order - the option (`-p -r -m`) tells me which argument (`<principle> or <rate> or <months>`) it is. But for this project we'll take the simpler route and hard-code the order of arguments (& won't use any options) - no sweat 😅.
 
 ### Copy the LoanCalc project
 
-From your File Manager application (Dolphin/File Explorer/Finder etc.) create a copy of the `LoanCalc` folder, in the same parent folder where `LoanCalc` folder lives. Let's call the copy `LoanCalc2` - this is the project we'll modify in this section. After folder copy, `LoanCalc2` is an exact copy of `LoanCalc`.
+From your File Manager application (Dolphin/File Explorer/Finder etc.) create a copy of the `${SRC_ROOT}/lesson-04/LoanCalc`  to `${SRC_ROOT}/lesson-05/LoanCalc`.
 
-Switch back to Qt Creator, select `File > Open Project`, navigate to the `LoanCalc2` folder location and select the `CMakeList.txt` file. This will open the `LoanCalc2` as a project in Qt Creator **with errors** (shows a yellow triangle next to the newly opened project)
+Switch back to Qt Creator:
+* If you have any project open, click anywhere in the blank area of the **Projects** view and choose **Close All Projects and Editors** to close all open projects.
+* Select **File > Open Project...**, navigate to the `${SRC_ROOT}/lesson-05/LoanCalc` folder location and select the `CMakeList.txt` file.
+* This will open the `LoanCalc` as a project in Qt Creator **with errors** (shows a yellow triangle next to the newly opened project)
 
-To fix, run the following steps:
+To fix it, run the following steps:
 
-* Double click on the `CMakeList.txt` file under the new `LoanCalc2` project, and change the line `project (LoanCalc ...)` to `project(LoanCalc2 ...)` and save.
-* Back in Qt Creator's Projects window along the left edge - right click on the `LoanCalc2` entry and select `Clear CMake Configuration`
-* After above step finishes, right click on the `LoanCalc2` folder again and select `Run CMake`.
-* The yellow triangle should dissappear. Selecting `General Messages` tab along the bottom should show CMake progress with no errors.
+* Right click on the **LoanCalc** project name in the **Project View** tab and select **Clear CMake Configuration**
+* Right click on the **LoanCalc** project name in the **Project View** tab _again_ and this time select **Run CMake**
+* The yellow triangle should dissappear!
 
-**All the following instructions apply to the `LoanCalc2` project.
+**All the following instructions apply to the `${SRC_ROOT}/lesson-05/LoanCalc` project.
 
 ### cliargs.h and cliargs.cpp
 
@@ -106,7 +108,6 @@ Add two new files to the project folder.
 #include "amortization.h"
 
 #include <QStringList>
-
 #include <optional>
 #include <string>
 
@@ -128,8 +129,6 @@ std::string usageText();
 } // namespace loancalc
 ```
 
-You might be thinking "this is exactly what `std::expected` is for". You're right, and it's C++23. But clang 18 with GCC's standard library can't compile `<expected>`, and Lesson 2 promised that clang 18 is enough for the series. So we'll use a plain struct today and come back to `std::expected` once everyone's toolchain can handle it.
-
 **`cliargs.cpp`**:
 
 ```cpp
@@ -146,6 +145,7 @@ namespace loancalc {
 namespace {
 
 // Sanity limits. Anything outside these is almost certainly a typo.
+// NOTE: since C++14, you can use ' as the thousands separator for long numbers
 constexpr double maxPrincipal = 1'000'000'000'000.0;
 constexpr double maxAnnualRatePercent = 100.0;
 constexpr int maxMonths = 600; // 50 years
@@ -170,33 +170,36 @@ ParsedArguments parseArguments(const QStringList &args)
         return failure(std::format("expected 3 or 4 arguments, got {}", args.size() - 1));
     }
 
-    // toDouble() and toInt() always use the C locale: "8.5", never "8,5".
+    // toDouble() and toInt() always use the C locale, which expects all floats
+    // to use US/UK convention, like 8.5 even if you are using some other locale.
     bool ok = false;
     const double principal = args.at(1).toDouble(&ok);
     if (!ok || !std::isfinite(principal) || principal <= 0.0 || principal > maxPrincipal) {
         return failure(std::format("principal must be a positive amount, got '{}'",
-                                   args.at(1).toStdString()));
+            args.at(1).toStdString()));
     }
 
     const double rate = args.at(2).toDouble(&ok);
     if (!ok || !std::isfinite(rate) || rate < 0.0 || rate > maxAnnualRatePercent) {
         return failure(std::format("annual rate must be between 0 and {}, got '{}'",
-                                   maxAnnualRatePercent, args.at(2).toStdString()));
+            maxAnnualRatePercent, args.at(2).toStdString()));
     }
 
     const int months = args.at(3).toInt(&ok);
     if (!ok || months < 1 || months > maxMonths) {
         return failure(std::format("months must be between 1 and {}, got '{}'",
-                                   maxMonths, args.at(3).toStdString()));
+            maxMonths, args.at(3).toStdString()));
     }
 
     // Without a date, the first payment falls due a month from today.
     QDate firstDueDate = QDate::currentDate().addMonths(1);
     if (args.size() == 5) {
+        // user entered a first-due-date arg
+        // we expect dates in ISO format YYYY-MM-DD
         firstDueDate = QDate::fromString(args.at(4), Qt::ISODate);
         if (!firstDueDate.isValid()) {
             return failure(std::format("first due date must look like 2027-01-31, got '{}'",
-                                       args.at(4).toStdString()));
+                args.at(4).toStdString()));
         }
     }
 
@@ -214,13 +217,13 @@ ParsedArguments parseArguments(const QStringList &args)
 
 A few Qt details worth pointing out:
 
-- `QString::toDouble(&ok)` and `toInt(&ok)` report success through a `bool*` instead of throwing. Check `ok` every time; on failure the return value is just 0. They also always use the C locale, so `8,5` is rejected. Locale-aware parsing is Lesson 25.
+- `QString::toDouble(&ok)` and `toInt(&ok)` report success through a *bool* instead of throwing an exception. Check `ok` every time; on failure the return value is just 0. They also always use the C locale, so `8,5` is rejected. Locale-aware parsing is Lesson 25.
 - `toDouble()` happily accepts `nan` and `inf`. That's why we check `std::isfinite()`. Try removing that check and running `loancalc nan 8.5 24`.
 - `QDate::fromString(text, Qt::ISODate)` returns an *invalid* date, rather than throwing, when the text isn't a real date. February 30 is rejected, so `isValid()` is all we need.
 
 ### The new main.cpp
 
-Replace **`main.cpp`**:
+Replace **`main.cpp`** with the following:
 
 ```cpp
 #include "amortization.h"
@@ -293,7 +296,7 @@ Two edits. In `project()`, bump the version:
 ```cmake
 project(LoanCalc
     VERSION 0.2.0
-    DESCRIPTION "Loan repayment schedule calculator"
+    DESCRIPTION "Loan repayment schedule calculator with cmdline args"
     LANGUAGES CXX
 )
 ```
@@ -316,7 +319,7 @@ Save. Qt Creator re-runs CMake.
 
 ## Passing arguments from Qt Creator
 
-Run the program now (**Ctrl+R**, or **Cmd+R** on macOS) and you'll get:
+Run the program now (**Ctrl+R**, or **Cmd+R** on macOS) and you'll get the help text:
 
 ```text
 loancalc: expected 3 or 4 arguments, got 0
@@ -334,7 +337,7 @@ To pass arguments:
 
 [Qt Creator: Project > Run Settings > Specifying Command Line Args](images/qt-creator-run-settings.png)
 
-A few other fields on that page you'll use later:
+A few other fields on the **Projects > Run Settings** page you'll use later:
 
 - **Working directory**: the folder the program starts in. It matters once we read files with relative paths.
 - **Run in terminal**: runs the program in a real terminal instead of the Application Output pane. You need it when a program reads from the keyboard.
@@ -343,6 +346,14 @@ A few other fields on that page you'll use later:
 These settings are saved per run configuration in `CMakeLists.txt.user`, so they survive restarts.
 
 Try a few broken inputs to check our validation: `500000 8,5 24`, `abc 8.5 24`, `500000 8.5 24 2027-02-30`. Each one should give a clear error and exit code 1.
+
+> [!Tip]
+> Instead of specifying the run arguments on the **Projects > Run Settings** page, you could run the program in the **Terminal Pane** inside Qt Creator
+> * Click the **Terminal** tab along the bottom of the Qt Creator window to open the default shell (`bash` or `zsh` on Mac/Linux & `cmd` or `PowerShell` on Windows)
+> * Notice that the terminal will open in the folder of the open project
+> * Enter your program command like this (`$>` is command prompt - don't type it!)
+>   $> `./build/Qt_6_12_1_Clang_6_12_1_Debug/loancalc` your command line args
+
 
 ### Debug vs Release, side by side
 
@@ -360,7 +371,7 @@ LoanCalc 0.2.0
 NDEBUG and QT_NO_DEBUG defined: assert() and Q_ASSERT are off
 ```
 
-[SCREENSHOT 4: Application Output showing the --version line for the Release build]
+![Qt Creator: Application Output showing the --version line for the Release build](images/qt-creator-app-output-with-version.png)
 
 That's the whole difference that matters for correctness: in Release, your asserts aren't there. Keep that in mind for the next section. Switch back to **Debug**.
 

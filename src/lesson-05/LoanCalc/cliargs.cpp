@@ -11,6 +11,8 @@ namespace loancalc {
   namespace {
 
     // Sanity limits. Anything outside these is almost certainly a typo.
+    // NOTE: since C++14, you can use ' as the thousands separator for long
+    // numbers!
     constexpr double maxPrincipal = 1'000'000'000'000.0;
     constexpr double maxAnnualRatePercent = 100.0;
     constexpr int maxMonths = 600; // 50 years
@@ -37,7 +39,9 @@ namespace loancalc {
           std::format("expected 3 or 4 arguments, got {}", args.size() - 1));
     }
 
-    // toDouble() and toInt() always use the C locale: "8.5", never "8,5".
+    // toDouble() and toInt() always use the C locale, which expects all floats
+    // to use US/UK convention, like 8.5 even if you are using some other
+    // locale.
     bool ok = false;
     const double principal = args.at(1).toDouble(&ok);
     if (!ok || !std::isfinite(principal) || principal <= 0.0 ||
