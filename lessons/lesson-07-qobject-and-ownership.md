@@ -8,7 +8,7 @@ Almost everything interesting in Qt Core sits on one class: `QObject`. Signals a
 
 Every lesson in Part 2 has two halves:
 
-- **Part A: the lab.** One short program, in one file, where you watch the new concept happen. No domain code to wade through.
+- **Part A: the lab.** Where we introduce a new Qt concept/class and its implementation. 
 - **Part B: the project.** We apply the concept to **MarketWatch**, a real program that grows through all four lessons.
 
 In this lesson, the lab shows how `QObject` ownership works, one rule at a time. Then we start MarketWatch and use those rules to organize its objects.
@@ -19,11 +19,9 @@ In this lesson, the lab shows how `QObject` ownership works, one rule at a time.
 
 Before writing any code, here's the most useful idea in this lesson. Qt's C++ classes come in two flavours.
 
-**Value types** are defined by their contents. Two `QDate`s holding 4 December 2026 are interchangeable. You copy them, compare them, put them in containers, return them from functions. `std::string`, `QString`, `QDate` and LoanCalc's `Installment` are all value types.
+1. **Value types**: are defined by their contents. Two `QDate`s holding 4 December 2026 are interchangeable. You copy them, compare them, put them in containers, return them from functions. `std::string`, `QString`, `QDate` and LoanCalc's `Installment` are all value types. Think of a value type as a **souped up** data type. For example, we can think of a `std::string` or a `QString` as a `char *` data type with additional functionality.
 
-**Identity types** work the other way round. What matters is *which object* you're holding, not the values inside it. Picture two connections to the NSE price feed, opened with identical settings. Their data matches, yet they aren't interchangeable. Each one is its own open connection with its own lifetime, and other parts of the program hold on to *that particular* connection to get prices from it. Close one, and the other carries on.
-
-A quick test tells the two kinds apart. Ask yourself: `"If I made a copy, would the copy be just as good as the original?"` For a `QDate`, yes. For an open network connection, **no**. A copy would have to either open a second connection or share the first one, and neither is what "copy" normally means. When copying doesn't make sense, you're looking at an identity type.
+2. **Identity types** are _different_. Two of them can hold exactly the same values and still be two _distinct_ things. For example, think of two savings accounts that both hold ₹25,350. Are they the same account? The balances match, but they are _still not_ the same account. A quick test tells the two kinds apart. Ask yourself: "If I made a copy, would the copy be just as good as the original?" For a `QDate`, yes, for a bank account _certainly not!_.
 
 `QObject` is Qt's base class for identity types. And Qt enforces it: **`QObject` can't be copied or moved**. Its copy and move operations are deleted (Qt uses a macro called `Q_DISABLE_COPY_MOVE` for this). You handle `QObject`s through pointers and references, never by value.
 
@@ -37,7 +35,7 @@ Here's the list. We'll cover each item in the next four lessons.
 
 - **Object trees**: every `QObject` can have a parent and children. A parent deletes its children when it's destroyed. That's this lesson.
 - **Object names**: `objectName()` and `setObjectName()`, plus `findChild()` and `findChildren()` to look objects up in a tree. Also this lesson.
-- **Signals and slots**: type-safe notifications between objects that don't know about each other. Lesson 8.
+- **Signals and slots**: type-safe notifications between objects that don't know about each other. This is Qt's USP and we cover it in lesson 8.
 - **Events and timers**: the event loop delivers timer ticks, network data and deferred work to objects. Lesson 9.
 - **Run-time type information**: class names, properties, enums and callable methods, readable at run time. Lesson 10.
 - **Thread affinity**: every `QObject` belongs to one thread, which decides where its slots run. Part 9.
@@ -58,20 +56,20 @@ public:
 };
 ```
 
-`Q_OBJECT` declares a handful of extra members: a static `QMetaObject` describing the class, and a few functions that return it. Somebody has to *define* those members, and that somebody is **moc**, the Meta-Object Compiler - not you, whew 😃!
+`Q_OBJECT` declares a handful of extra members: a static `QMetaObject` describing the class, and a few functions that return it. Somebody has to *define* those members, and that somebody is **moc**, the Meta-Object Compiler.
 
-`moc` is a code generator that ships with Qt. It reads your source files, finds classes with `Q_OBJECT`, and writes C++ code full of tables and glue. In Lesson 6 we saW `qt_standard_project_setup()`, which turns on CMake's **AUTOMOC**, which runs `moc` for you automatically when the build runs.
+**moc** is a code generator that ships with Qt. It reads your source files, finds classes with `Q_OBJECT`, and writes C++ code full of tables and glue. In Lesson 6 we introduced `qt_standard_project_setup()` function, which turns on CMake's **AUTOMOC**, which runs `moc` for you automatically when CMake runs.
 
-Habits to keep `moc` happy:
+Few habits will keep `moc` happy:
 
-- Derive your **Identity Type** class from QObject (directly or indirectly - i.e. from a class that derives from `QObject` directly or indirectly).
-- Always declare a `QObject` derived class in a dedicated header file (`.h`) and the implementation, if any, in a corresponding `.cpp` file. For example `feed.h` declares a `QObject` derived `Feed` class and `feed.cpp` will implement all non-inline functions. 
+- **QObject derived classes get their own header & implementation files** As a good programming practice, all `QObject` derived classes (actually all C++ classes!) should be declared in a separate header & their implementation done in its own `.cpp` file. For example, the `Node` class shown above will be declared in `node.h` and implemented in `node.cpp`. **NOTE:** I use the convention where the implementation files get the same name as the class file, but all-lowercase or camelCase.
 - **Always add `Q_OBJECT`** to a `QObject` subclass, even if you don't think you need it yet. Without it, `findChild<T>()`, signals and the class name quietly break or refuse to compile.
-- **List your headers** in `qt_add_library` or `qt_add_executable`, so AUTOMOC scans them. 
+**Let AUTOMOC see your classes.** list all headers of `QObject` derived classes, such as `Node` above, under `qt_add_library` or `qt_add_executable` in your `CMakeLists.txt` file. When `CMake` runs, it will then _automatically_ run `moc` all these headers.
+- **The one exception**: in small _toy programs_, you could declare a `QObject` derived class & implementation in the same `.cpp` file. I do this in all _labs in this Part 2_. Then, _and only then_, you add `#include "<file_name>.moc"` (named after the `.cpp` file) as _the last line_ in your `.cpp` file. For example, if you declare a `QObject` derived `Node` class _and_ implement it in `node.cpp` file, then the last line in `node.cpp` should be `#include node.moc` Without it, the build will stop with `contains a "Q_OBJECT" macro, but does not include "node.moc"!`. 
 
 We'll open up moc's output in Lesson 10. For now, treat it as a black box that makes the `Q_OBJECT` features work.
 
-**The constructor convention.** Notice the constructor: `explicit`, with `QObject *parent = nullptr` as the **last** parameter. That's the convention throughout Qt. The parent is always last, so it reads the same everywhere. It defaults to `nullptr`, so a top-level object needs no extra argument. And `explicit` stops a stray pointer from being turned into a new object by accident.
+**The constructor convention.** Notice the constructor is marked as `explicit`, with `QObject *parent = nullptr` as the **last** parameter. That's the convention throughout Qt for all classes derived directly or indirectly from `QObject`. The parent is always last, so it reads the same everywhere. It defaults to `nullptr`, so a top-level object needs no extra argument. And `explicit` stops a stray pointer from being turned into a new object by accident.
 
 ---
 
@@ -92,9 +90,6 @@ mkdir -p ${SRC_ROOT}/lesson-07/QtCoreLab
 ```powershell
 New-Item -ItemType Directory -Force ${SRC_ROOT}\lesson-07\QtCoreLab | Out-Null
 ```
-
-> [!Note]
-> As noted in previous lessons `${SRC_ROOT} is the root folder under which all projects live. Projects in each lesson (e.g. `lesson-07`) live in `${SRC_ROOT}/lesson-07 sub-folder. 
 
 Create **`QtCoreLab/CMakeLists.txt`**:
 
@@ -129,33 +124,6 @@ Everything here is from Part 1. `add_lab()` is the same kind of helper function 
 
 The lab uses a tiny `QObject` subclass called `Node`. It prints a `+` line when it's created and a `-` line when it's destroyed, so you can *see* who deletes what, and when. The names (session, feeds, alerts) preview the objects MarketWatch will have in Part B.
 
-Create **`QtCoreLab/lab07_objects.h`**:
-
-```cpp
-#pragma once
-
-#include <QObject>
-
-#include <print>
-
-// A QObject that announces when it's created and destroyed,
-// so we can watch the ownership rules at work.
-class Node : public QObject {
-    Q_OBJECT
-  public:
-    explicit Node(const QString &name, QObject *parent = nullptr)
-        : QObject(parent)
-    {
-      setObjectName(name);
-      // why name.toStdString()? Because std::println works only with
-      // std::string or const char*, not with QString
-      std::println("  + {}", name.toStdString());
-    }
-
-    ~Node() override { std::println("  - {}", objectName().toStdString()); }
-};
-```
-
 Create **`QtCoreLab/lab07_objects.cpp`**:
 
 ```cpp
@@ -167,7 +135,25 @@ Create **`QtCoreLab/lab07_objects.cpp`**:
 #include <memory>
 #include <print>
 
-#include "lab07_objects.h"
+// A QObject that announces when it's created and destroyed,
+// so we can watch the ownership rules at work.
+class Node : public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit Node(const QString &name, QObject *parent = nullptr)
+        : QObject(parent)
+    {
+        setObjectName(name);
+        std::println("  + {}", name.toStdString());
+    }
+
+    ~Node() override
+    {
+        std::println("  - {}", objectName().toStdString());
+    }
+};
 
 namespace {
 
@@ -187,7 +173,7 @@ int main()
 {
     section("1. A parent deletes its children");
     {
-        Node session("session");                    // the "parent" class object
+        Node session("session");                    // the root, on the stack
         auto *nse = new Node("nse-feed", &session); // children, with new
         new Node("bse-feed", &session);
         new Node("infy-alert", nse);                // a grandchild
@@ -199,7 +185,6 @@ int main()
         Node session("session");
         auto *nse = new Node("nse-feed", &session);
         new Node("bse-feed", &session);
-        std::println("  session has {} children", session.children().size());
         delete nse; // leaves the tree on its way out
         std::println("  session has {} child left", session.children().size());
     }
@@ -256,11 +241,12 @@ int main()
     return 0;
 }
 
+#include "lab07_objects.moc"
 ```
 
-Open `QtCoreLab/CMakeLists.txt` in Qt Creator (**File > Open File or Project...**), pick your clang kit & targets (Debug & Release), then build and run with **Ctrl+R** (**Cmd+R** on macOS).
+Open `QtCoreLab/CMakeLists.txt` in Qt Creator (**File > Open File or Project...**), pick your clang kit, then build and run with **Ctrl+R** (**Cmd+R** on macOS).
 
-![QObject Example: Qt Creator with lab07_objects.cpp open and the Application Output pane showing the first two sections](images/qobject-lab1.png)
+[SCREENSHOT 1: Qt Creator with lab07_objects.cpp open and the Application Output pane showing the first two sections]
 
 Here's the full output. We'll go through it section by section; each one is a rule.
 
@@ -280,7 +266,6 @@ Here's the full output. We'll go through it section by section; each one is a ru
   + session
   + nse-feed
   + bse-feed
-  session has 2 children
   - nse-feed
   session has 1 child left
   - session
@@ -324,22 +309,9 @@ Done.
 
 ## Rule 1: a parent deletes its children
 
-Passing a parent to the constructor puts the new object into the parent's **tree**. The parent keeps a list of its children, and each child knows its parent. **When the parent is destroyed, it deletes every child, which deletes _their_ children, and so on**, so the entire parent -> child -> grand-child -> great-grand-child... tree is deleted without you calling `delete` anywhere!
+Passing a parent to the constructor puts the new object into the parent's **tree**. The parent keeps a list of its children, and each child knows its parent. When the parent is destroyed, it deletes every child, which deletes *their* children, and so on.
 
-Let's focus on this code block in `Section 1`
-
-```cpp
-    section("1. A parent deletes its children");
-    {
-        Node session("session");                    // the "parent" class object
-        auto *nse = new Node("nse-feed", &session); // children, with new
-        new Node("bse-feed", &session);
-        new Node("infy-alert", nse);                // a grandchild
-        std::println("  session has {} children", session.children().size());
-    } // only session is destroyed here; it takes the whole tree with it
-```
-
-The `session` object lives on the stack and everything else is created with `new` (on the heap). But notice one thing: all the objects created on the heap take a pointer to the `session` object as the second `parent` parameter. And that's where the magic happens - `session` keeps a list of all its chidren, and each child keeps a list of their own children (similar pattern with the `infy-alert` Node) and so on. Now when `session` goes out of scope, all it's children are automatically `deleted` - you don't have to make any explicit `delete` calls.
+In section 1, `session` lives on the stack and everything else is created with `new`. There's no `delete` anywhere, yet all four objects are destroyed at the closing brace. `session has 2 children` because `infy-alert` is a child of `nse-feed`, not of `session`. It's a grandchild.
 
 Look at the order of the `-` lines:
 
@@ -355,70 +327,13 @@ auto *feed = new Node("nse-feed", &session);
 
 A naked `new` with no matching `delete`! It's fine: the parent deletes it. When you read Qt code, check for a parent argument before you shout "leak".
 
-As a good coding practice, the `parent` object is usually created on the stack - and sometimes is a "dummy" object you don't really need, but it's there to delete all children automatically. You could have created `session` on the heap with a
-
-```cpp
-Node *session = new("session"); // NO parent object here!
-```
-
-But then you'd have to explicitly cell `delete` once to delete the parent (not for each child!). Keeping the parent on the stack is generally safer and cleaner, so long as you know that it will remain in scope (alive) as long as you need all the children.
-
 ## Rule 2: deleting a child early is safe
 
-Now let's focus on this code block in Section 2:
-
-```cpp
-    section("2. Deleting a child early is safe");
-    {
-        Node session("session");
-        auto *nse = new Node("nse-feed", &session);
-        new Node("bse-feed", &session);
-        std::println("  session has {} children", session.children().size());
-        delete nse; // leaves the tree on its way out
-        std::println("  session has {} child left", session.children().size());
-    }
-```
-
-Here we `delete nse` while the `session` (parent) still exists. The child removes itself from its parent's list on the way out, so the session is left with one child, and at the closing brace it only deletes `bse-feed`. No double delete.
+In section 2 we `delete nse` while the session still exists. The child removes itself from its parent's list on the way out, so the session is left with one child, and at the closing brace it only deletes `bse-feed`. No double delete.
 
 ## Finding objects: findChild and findChildren
 
-Let's focus on this `Section 3` code block in this section:
-
-```cpp
-    section("3. Finding children by name and type");
-    {
-        Node session("session");  // parent
-        auto *nse = new Node("nse-feed", &session); // child of parent
-        new Node("infy-alert", nse); // grand-child of parent
-        // NOTE: plain object is not a Node, it's a QObject
-        // but it is a child of session
-        auto *plain = new QObject(&session); 
-        plain->setObjectName("plain");
-
-        // look for a [great-...][grand-]child by name (any dept, looks by name)
-        const Node *alert = session.findChild<Node *>("infy-alert");
-        std::println("  findChild(\"infy-alert\"): found, parent is {}", nameOf(alert->parent()));
-
-        const Node *direct = session.findChild<Node *>("infy-alert", Qt::FindDirectChildrenOnly);
-        std::println("  same, direct children only: {}", nameOf(direct));
-
-        std::println("  findChildren<Node *>(): {} Nodes (the plain QObject doesn't count)",
-                     session.findChildren<Node *>().size());
-    }
-```
-
-Every `QObject` has an **object name**: a string, empty by default, that Qt itself never relies on. It's there for you, for debugging and for finding objects. We use `setObjectName(...)` call in the `Node`'s constructor to set the object's name, like this:
-
-```cpp
-    // code in QtCoreLab/lab07_objects.h
-    explicit Node(const QString &name, QObject *parent = nullptr)
-        : QObject(parent)
-    {
-      setObjectName(name);
-      std::println("  + {}", name.toStdString());
-    }
-```
+Every `QObject` has an **object name**: a string, empty by default, that Qt itself never relies on. It's there for you, for debugging and for finding objects.
 
 - **`findChild<T>(name)`** returns the first descendant of type `T` with that name, or `nullptr`.
 - **`findChildren<T>()`** returns a `QList` of all descendants of type `T`.
@@ -444,9 +359,6 @@ void brokenSetup()
 Local variables are destroyed in reverse order of declaration, so `session` goes first and calls `delete` on an object that was never allocated with `new`. That's undefined behaviour, usually a crash. (It's not in the lab for exactly that reason.)
 
 Swap the two declarations and it happens to work, because `feed` is destroyed first and leaves the tree. But code that only works because of declaration order is a trap for the next person. The rule is simple: **objects with a parent are created with `new`. Root objects can live on the stack.**
-
-> [!Note]
-> **Good Coding Practice:** Create the parent on stack (as far as possible), but create ALL childrean on heap (with `new` call)
 
 ## Rule 4: setParent(nullptr) takes an object back
 
@@ -487,7 +399,7 @@ Clang stops with "call to implicitly-deleted copy constructor of 'Node'". `QObje
 
 ## The rules on one page
 
-- Value type? Make it a plain class or struct, not a `QObject`derived class. Ok to copy!
+- Value type? A plain class, no `QObject`, used by value.
 - Identity type that needs Qt features? Derive from `QObject`, add `Q_OBJECT`, take the parent as the last constructor argument.
 - Children are created with `new`. The root can live on the stack.
 - Every `QObject` has exactly one owner: its parent, or one clear owner such as the stack in `main()` or a `std::unique_ptr`.
@@ -518,29 +430,33 @@ That's **MarketWatch**. Over Part 2 it grows like this:
 - **Lesson 9**: timers poll each source at its own pace, and back off when a source fails.
 - **Lesson 10**: the meta-object system describes the running session and configures it by name.
 
-Where do the prices come from? For now, from a **replay source**: a recorded "tape" of quotes that it plays back one at a time. Trading systems use the same trick to test against yesterday's market, and it lets us build the whole engine offline. In Part 8 we add a source that fetches live prices over HTTP, behind the same interface. In Part 6, MarketWatch's core library moves into the aggregator project.
+Where do the prices come from? For now, from a recorded "tape" of quotes that a source plays back one at a time. Trading systems use the same trick to test against yesterday's market, and it lets us build the whole engine offline. In Part 8 we add a source that fetches live prices over HTTP.
 
-Our tape holds a few seconds of an NSE (National Stock Exchange of India) morning session: four shares and two indices. The prices are invented for illustration. Please don't trade on them.
+Today's version is deliberately tiny: five C++ files, and only two of them are `QObject` classes. They map straight onto the lab:
 
-Today's version is deliberately small. Three classes matter, and they map straight onto the lab:
-
-- **`QuoteSource`**: a `QObject` that produces quotes. Like `Node`, it has a name and a parent.
-- **`ReplaySource`**: a `QuoteSource` that plays back a tape.
+- **`QuoteSource`**: a `QObject` that hands out quotes. Like `Node`, it has a name and a parent.
 - **`MarketSession`**: the root of the tree. It owns every source, like `session` in the lab.
+
+Everything else (sample data, a console printer, tests) arrives in later lessons, when we actually need it.
 
 ## Set up the project
 
-MarketWatch uses the same layout as the end of Lesson 6: a static core library, a thin app and a tests folder.
+MarketWatch uses the same layout as LoanCalc in Lesson 6: a static core library and a thin app. We'll add the tests folder in Lesson 8.
 
 ```text
 MarketWatch/
 ├── CMakeLists.txt
 ├── cmake/
-│   └── ProjectWarnings.cmake
-├── src/
-│   ├── core/       marketwatch_core: prices, quotes, sources, the session
-│   └── app/        marketwatch: main.cpp and console output
-└── tests/
+│   └── ProjectWarnings.cmake      copied from LoanCalc
+└── src/
+    ├── core/
+    │   ├── CMakeLists.txt
+    │   ├── quote.h                 a price update (plain struct)
+    │   ├── quotesource.h/.cpp      QObject #1
+    │   └── marketsession.h/.cpp    QObject #2
+    └── app/
+        ├── CMakeLists.txt
+        └── main.cpp
 ```
 
 Create the folders and copy the warnings module from LoanCalc.
@@ -548,20 +464,20 @@ Create the folders and copy the warnings module from LoanCalc.
 **Linux and macOS:**
 
 ```bash
-cd ~/dev/qt-series
-mkdir -p MarketWatch/cmake MarketWatch/src/core MarketWatch/src/app MarketWatch/tests
-cp LoanCalc/cmake/ProjectWarnings.cmake MarketWatch/cmake/
+cd ${SRC_ROOT}/lesson-07
+mkdir -p MarketWatch/cmake MarketWatch/src/core MarketWatch/src/app
+cp ../lesson-06/LoanCalc/cmake/ProjectWarnings.cmake MarketWatch/cmake/
 ```
 
 **Windows (PowerShell):**
 
 ```powershell
-cd C:\dev\qt-series
-New-Item -ItemType Directory -Force MarketWatch\cmake, MarketWatch\src\core, MarketWatch\src\app, MarketWatch\tests | Out-Null
+cd ${SRC_ROOT}\lesson-07
+New-Item -ItemType Directory -Force MarketWatch\cmake, MarketWatch\src\core, MarketWatch\src\app | Out-Null
 Copy-Item LoanCalc\cmake\ProjectWarnings.cmake MarketWatch\cmake\
 ```
 
-The four `CMakeLists.txt` files are Lesson 6's, with the names changed. Nothing new to learn in them, so here they are in one go.
+The three `CMakeLists.txt` files are Lesson 6's, with the names changed and the tests left out for now. Nothing new to learn in them, so here they are in one go.
 
 **`MarketWatch/CMakeLists.txt`**:
 
@@ -578,9 +494,7 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(MARKETWATCH_BUILD_TESTS "Build the MarketWatch unit tests" ON)
-
-find_package(Qt6 6.12 REQUIRED COMPONENTS Core Test)
+find_package(Qt6 6.12 REQUIRED COMPONENTS Core)
 qt_standard_project_setup()
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
@@ -588,22 +502,14 @@ include(ProjectWarnings)
 
 add_subdirectory(src/core)
 add_subdirectory(src/app)
-
-if(MARKETWATCH_BUILD_TESTS)
-    enable_testing()
-    add_subdirectory(tests)
-endif()
 ```
 
 **`src/core/CMakeLists.txt`**:
 
 ```cmake
 qt_add_library(marketwatch_core STATIC
-    price.h price.cpp
     quote.h
     quotesource.h quotesource.cpp
-    replaysource.h replaysource.cpp
-    sampletapes.h sampletapes.cpp
     marketsession.h marketsession.cpp
 )
 
@@ -618,7 +524,6 @@ enable_project_warnings(marketwatch_core)
 ```cmake
 qt_add_executable(marketwatch
     main.cpp
-    consoleticker.h consoleticker.cpp
 )
 
 target_link_libraries(marketwatch PRIVATE marketwatch_core)
@@ -627,82 +532,14 @@ target_compile_definitions(marketwatch PRIVATE MARKETWATCH_VERSION="${PROJECT_VE
 enable_project_warnings(marketwatch)
 ```
 
-**`tests/CMakeLists.txt`**:
+## A quote: a value type
 
-```cmake
-function(marketwatch_add_test name)
-    qt_add_executable(${name} ${name}.cpp)
-    target_link_libraries(${name} PRIVATE marketwatch_core Qt6::Test)
-    enable_project_warnings(${name})
+A `Quote` is one price update for one symbol. It's a value type, so it's a plain `struct`, not a `QObject`. Prices are whole numbers of the smallest unit (paise for shares, hundredths of a point for indices), for the same reason LoanCalc kept money in whole paise.
 
-    add_test(NAME ${name} COMMAND ${name})
-
-    if(WIN32)
-        set_tests_properties(${name} PROPERTIES
-            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
-        )
-    endif()
-endfunction()
-
-marketwatch_add_test(tst_marketsession)
-```
-
-## Prices and quotes: value types
-
-Prices are stored as whole numbers of the smallest unit (paise for shares, hundredths of a point for indices), for the same reason LoanCalc kept money in whole paise.
-
-Create **`src/core/price.h`**:
+Create **`src/core/quote.h`**:
 
 ```cpp
 #pragma once
-
-#include <cstdint>
-#include <string>
-
-namespace marketwatch {
-
-// Prices are whole numbers of the smallest unit: paise for rupee prices,
-// hundredths of a point for index levels. Same reasoning as LoanCalc's
-// Amount: no binary rounding surprises when we compare prices.
-using Price = std::int64_t;
-
-// Builds a Price from rupees and paise, e.g. price(1252, 40) for 1252.40.
-constexpr Price price(std::int64_t units, std::int64_t hundredths)
-{
-    return units * 100 + hundredths;
-}
-
-// "1252.40", "-0.05"
-std::string formatPrice(Price value);
-
-} // namespace marketwatch
-```
-
-And **`src/core/price.cpp`**:
-
-```cpp
-#include "price.h"
-
-#include <format>
-
-namespace marketwatch {
-
-std::string formatPrice(Price value)
-{
-    const char *sign = value < 0 ? "-" : "";
-    const Price magnitude = value < 0 ? -value : value;
-    return std::format("{}{}.{:02}", sign, magnitude / 100, magnitude % 100);
-}
-
-} // namespace marketwatch
-```
-
-A `Quote` is one price update for one symbol. It's a value type, so it's a plain `struct`, not a `QObject`. Create **`src/core/quote.h`**:
-
-```cpp
-#pragma once
-
-#include "price.h"
 
 #include <QDateTime>
 #include <QString>
@@ -711,15 +548,25 @@ A `Quote` is one price update for one symbol. It's a value type, so it's a plain
 
 namespace marketwatch {
 
-// One price update for one instrument. A plain value type: copy it,
-// compare it, store it in containers. Not a QObject, on purpose.
-struct Quote
-{
-    QString symbol;          // "INFY", "NIFTY 50"
-    Price last = 0;          // last traded price
-    std::int64_t volume = 0; // shares traded in this update (0 for indices)
-    QDateTime timestamp;     // exchange time of the update
-};
+  // Prices are whole numbers of the smallest unit: paise for rupee prices,
+  // hundredths of a point for index levels. Same reasoning as LoanCalc's
+  // Amount: no binary rounding surprises when we compare prices.
+  using Price = std::int64_t;
+
+  // Builds a Price from rupees and paise, e.g. price(1252, 40) for 1252.40.
+  constexpr Price price(std::int64_t units, std::int64_t hundredths)
+  {
+    return units * 100 + hundredths;
+  }
+
+  // One price update for one instrument. A plain value type: copy it,
+  // compare it, store it in containers. Not a QObject, on purpose.
+  struct Quote {
+      QString symbol;          // "INFY", "NIFTY 50"
+      Price last = 0;          // last traded price
+      std::int64_t volume = 0; // shares traded in this update (0 for indices)
+      QDateTime timestamp;     // exchange time of the update
+  };
 
 } // namespace marketwatch
 ```
@@ -738,27 +585,30 @@ Create **`src/core/quotesource.h`**:
 #include <QObject>
 #include <QString>
 
+#include <cstddef>
 #include <optional>
+#include <vector>
 
 namespace marketwatch {
 
-// Base class for anything that produces quotes: a replayed tape today,
-// an HTTP price API in Part 8.
-class QuoteSource : public QObject
-{
-    Q_OBJECT
+  // A feed of quotes. For now it plays back a recorded "tape", one quote
+  // per call, so we can build the whole engine offline.
+  class QuoteSource : public QObject {
+      Q_OBJECT
+    public:
+      QuoteSource(const QString &sourceId, std::vector<Quote> tape,
+          QObject *parent = nullptr);
 
-public:
-    explicit QuoteSource(const QString &sourceId, QObject *parent = nullptr);
-    ~QuoteSource() override;
+      // The id doubles as the QObject's objectName, so findChild() can use it.
+      QString sourceId() const;
 
-    // The id doubles as the QObject's objectName, so findChild() can use it.
-    QString sourceId() const;
-
-    // Next quote, or std::nullopt once the source has nothing more to give.
-    virtual std::optional<Quote> nextQuote() = 0;
-    virtual bool atEnd() const = 0;
-};
+      // Next quote, or std::nullopt once the tape has run out.
+      std::optional<Quote> nextQuote();
+      bool atEnd() const;
+    private:
+      std::vector<Quote> m_tape;
+      std::size_t m_next = 0;
+  };
 
 } // namespace marketwatch
 ```
@@ -768,185 +618,34 @@ And **`src/core/quotesource.cpp`**:
 ```cpp
 #include "quotesource.h"
 
+#include <utility>
+
 namespace marketwatch {
 
-QuoteSource::QuoteSource(const QString &sourceId, QObject *parent)
-    : QObject(parent)
-{
+  QuoteSource::QuoteSource(
+      const QString &sourceId, std::vector<Quote> tape, QObject *parent)
+      : QObject(parent), m_tape(std::move(tape))
+  {
     setObjectName(sourceId);
-}
+  }
 
-QuoteSource::~QuoteSource() = default;
+  QString QuoteSource::sourceId() const { return objectName(); }
 
-QString QuoteSource::sourceId() const
-{
-    return objectName();
-}
+  std::optional<Quote> QuoteSource::nextQuote()
+  {
+    if (atEnd())
+      return std::nullopt;
+    return m_tape[m_next++];
+  }
+
+  bool QuoteSource::atEnd() const { return m_next >= m_tape.size(); }
 
 } // namespace marketwatch
 ```
 
 Compare it with the lab's `Node`. Same shape: `Q_OBJECT`, parent last, parent passed straight to `QObject(parent)`, a name set with `setObjectName()`. The source id *is* the object name, so `findChild()` can look sources up by id.
 
-The destructor is marked `override`: `QObject`'s destructor is already virtual, which is what lets a parent delete a `ReplaySource` through a plain `QObject *`.
-
-`nextQuote()` is a **pull** interface: the caller asks, the source answers, `std::nullopt` means "nothing left". It's simple, and it's what Lesson 8 replaces with signals.
-
-## ReplaySource and its tapes
-
-Create **`src/core/replaysource.h`**:
-
-```cpp
-#pragma once
-
-#include "quotesource.h"
-
-#include <cstddef>
-#include <vector>
-
-namespace marketwatch {
-
-// Replays a recorded "tape" of quotes, one per call. Lets us build and
-// test the whole engine offline, long before we touch the network.
-class ReplaySource : public QuoteSource
-{
-    Q_OBJECT
-
-public:
-    ReplaySource(const QString &sourceId, std::vector<Quote> tape,
-                 QObject *parent = nullptr);
-
-    std::optional<Quote> nextQuote() override;
-    bool atEnd() const override;
-
-    qsizetype remaining() const;
-
-private:
-    std::vector<Quote> m_tape;
-    std::size_t m_next = 0;
-};
-
-} // namespace marketwatch
-```
-
-And **`src/core/replaysource.cpp`**:
-
-```cpp
-#include "replaysource.h"
-
-#include <utility>
-
-namespace marketwatch {
-
-ReplaySource::ReplaySource(const QString &sourceId, std::vector<Quote> tape,
-                           QObject *parent)
-    : QuoteSource(sourceId, parent)
-    , m_tape(std::move(tape))
-{
-}
-
-std::optional<Quote> ReplaySource::nextQuote()
-{
-    if (atEnd())
-        return std::nullopt;
-    return m_tape[m_next++];
-}
-
-bool ReplaySource::atEnd() const
-{
-    return m_next >= m_tape.size();
-}
-
-qsizetype ReplaySource::remaining() const
-{
-    return static_cast<qsizetype>(m_tape.size() - m_next);
-}
-
-} // namespace marketwatch
-```
-
-`ReplaySource` has its own `Q_OBJECT`. Every class in a `QObject` hierarchy needs one, or Qt thinks a `ReplaySource` is just a `QuoteSource`.
-
-`qsizetype` is Qt's size type: a *signed* integer the size of a pointer, used for every size and index in Qt's containers. The standard library uses the unsigned `std::size_t`. Lesson 17 explains why Qt chose signed; for now, notice the `static_cast` where the two meet.
-
-The tapes are just data. Create **`src/core/sampletapes.h`**:
-
-```cpp
-#pragma once
-
-#include "quote.h"
-
-#include <vector>
-
-namespace marketwatch {
-
-// Short recorded sessions for offline development and tests.
-// Prices are invented for illustration. Don't trade on them.
-std::vector<Quote> equitiesMorningTape();
-std::vector<Quote> indicesMorningTape();
-
-} // namespace marketwatch
-```
-
-And **`src/core/sampletapes.cpp`**. It's long but boring, so feel free to copy and paste this one:
-
-```cpp
-#include "sampletapes.h"
-
-#include <QDate>
-#include <QTime>
-#include <QTimeZone>
-
-namespace marketwatch {
-
-namespace {
-
-// Indian Standard Time is a fixed UTC+05:30, with no daylight saving.
-const QTimeZone kIst(5 * 3600 + 30 * 60);
-
-Quote tick(const char *symbol, Price last, std::int64_t volume, int second)
-{
-    const QDate sessionDate(2026, 12, 4);
-    return Quote{QString::fromLatin1(symbol), last, volume,
-                 QDateTime(sessionDate, QTime(9, 15, second), kIst)};
-}
-
-} // namespace
-
-std::vector<Quote> equitiesMorningTape()
-{
-    return {
-        tick("RELIANCE", price(1252, 40), 18400, 1),
-        tick("INFY",     price(1528, 10),  9200, 1),
-        tick("TCS",      price(3141, 55),  4100, 2),
-        tick("HDFCBANK", price(998, 20),  22600, 2),
-        tick("RELIANCE", price(1250, 85), 12100, 3),
-        tick("INFY",     price(1530, 95),  7800, 4),
-        tick("TCS",      price(3138, 0),   3900, 4),
-        tick("RELIANCE", price(1247, 60), 15300, 5),
-        tick("INFY",     price(1533, 40),  8800, 6),
-        tick("HDFCBANK", price(999, 75),  19800, 6),
-        tick("RELIANCE", price(1248, 90),  9700, 7),
-        tick("INFY",     price(1531, 20),  6400, 8),
-    };
-}
-
-std::vector<Quote> indicesMorningTape()
-{
-    return {
-        tick("NIFTY 50",   price(26112, 35), 0, 1),
-        tick("NIFTY BANK", price(59240, 10), 0, 2),
-        tick("NIFTY 50",   price(26138, 80), 0, 4),
-        tick("NIFTY BANK", price(59198, 45), 0, 5),
-        tick("NIFTY 50",   price(26156, 20), 0, 7),
-        tick("NIFTY BANK", price(59215, 60), 0, 8),
-    };
-}
-
-} // namespace marketwatch
-```
-
-`QTimeZone(5 * 3600 + 30 * 60)` is a fixed offset of UTC+05:30, Indian Standard Time. India has no daylight saving, so a fixed offset is exact.
+The tape is a `std::vector<Quote>`, taken by value and moved in. `nextQuote()` is a **pull** interface: the caller asks, the source answers, and `std::nullopt` means "nothing left". It's simple, and it's what Lesson 8 replaces with signals.
 
 ## MarketSession: the tree in practice
 
@@ -963,29 +662,27 @@ Here's where the lab's rules pay off. Create **`src/core/marketsession.h`**:
 
 namespace marketwatch {
 
-class QuoteSource;
+  class QuoteSource;
 
-// The root of a running session. Owns every quote source through
-// Qt's parent-child tree.
-class MarketSession : public QObject
-{
-    Q_OBJECT
+  // The root of a running session. Owns every quote source through
+  // Qt's parent-child tree.
+  class MarketSession : public QObject {
+      Q_OBJECT
+    public:
+      explicit MarketSession(QObject *parent = nullptr);
 
-public:
-    explicit MarketSession(QObject *parent = nullptr);
+      // Takes ownership. Returns the source, now a child of the session,
+      // or nullptr (and the source is destroyed) if the id is already in use.
+      QuoteSource *addSource(std::unique_ptr<QuoteSource> source);
 
-    // Takes ownership. Returns the source, now a child of the session,
-    // or nullptr (and the source is destroyed) if the id is already in use.
-    QuoteSource *addSource(std::unique_ptr<QuoteSource> source);
+      QuoteSource *source(const QString &sourceId) const;
+      QList<QuoteSource *> sources() const;
 
-    QuoteSource *source(const QString &sourceId) const;
-    QList<QuoteSource *> sources() const;
+      // Deletes the source. Returns false if there is no such id.
+      bool removeSource(const QString &sourceId);
 
-    // Deletes the source. Returns false if there is no such id.
-    bool removeSource(const QString &sourceId);
-
-    bool allSourcesAtEnd() const;
-};
+      bool allSourcesAtEnd() const;
+  };
 
 } // namespace marketwatch
 ```
@@ -994,53 +691,53 @@ And **`src/core/marketsession.cpp`**:
 
 ```cpp
 #include "marketsession.h"
-
 #include "quotesource.h"
 
 #include <algorithm>
 
 namespace marketwatch {
 
-MarketSession::MarketSession(QObject *parent)
-    : QObject(parent)
-{
+  MarketSession::MarketSession(QObject *parent)
+      : QObject(parent)
+  {
     setObjectName("session");
-}
+  }
 
-QuoteSource *MarketSession::addSource(std::unique_ptr<QuoteSource> source)
-{
+  QuoteSource *MarketSession::addSource(std::unique_ptr<QuoteSource> source)
+  {
     if (!source || this->source(source->sourceId()) != nullptr)
-        return nullptr; // unique_ptr deletes the rejected source
+      return nullptr; // unique_ptr deletes the rejected source
 
     source->setParent(this); // the session owns it from here...
     return source.release(); // ...so the unique_ptr must let go
-}
+  }
 
-QuoteSource *MarketSession::source(const QString &sourceId) const
-{
+  QuoteSource *MarketSession::source(const QString &sourceId) const
+  {
     return findChild<QuoteSource *>(sourceId, Qt::FindDirectChildrenOnly);
-}
+  }
 
-QList<QuoteSource *> MarketSession::sources() const
-{
+  QList<QuoteSource *> MarketSession::sources() const
+  {
     return findChildren<QuoteSource *>(Qt::FindDirectChildrenOnly);
-}
+  }
 
-bool MarketSession::removeSource(const QString &sourceId)
-{
+  bool MarketSession::removeSource(const QString &sourceId)
+  {
     QuoteSource *found = source(sourceId);
     if (found == nullptr)
-        return false;
+      return false;
 
     delete found; // also removes it from our list of children
     return true;
-}
+  }
 
-bool MarketSession::allSourcesAtEnd() const
-{
+  bool MarketSession::allSourcesAtEnd() const
+  {
     const QList<QuoteSource *> all = sources();
-    return std::ranges::all_of(all, [](const QuoteSource *s) { return s->atEnd(); });
-}
+    return std::ranges::all_of(
+        all, [](const QuoteSource *s) { return s->atEnd(); });
+  }
 
 } // namespace marketwatch
 ```
@@ -1055,93 +752,114 @@ Match each function to a rule from Part A:
 
 The session's destructor isn't even written. When the session dies, Rule 1 takes the sources with it.
 
-## The app
-
-Console output lives in the app, never in the core library. Create **`src/app/consoleticker.h`**:
-
-```cpp
-#pragma once
-
-#include "quote.h"
-
-#include <QString>
-
-// Console output for the marketwatch app. Only the app prints.
-void printQuote(const QString &sourceId, const marketwatch::Quote &quote);
-```
-
-And **`src/app/consoleticker.cpp`**:
-
-```cpp
-#include "consoleticker.h"
-
-#include <print>
-
-void printQuote(const QString &sourceId, const marketwatch::Quote &quote)
-{
-    std::println("{}  {:<13} {:<11} {:>10}  vol {:>6}",
-                 quote.timestamp.toString("HH:mm:ss").toStdString(),
-                 sourceId.toStdString(),
-                 quote.symbol.toStdString(),
-                 marketwatch::formatPrice(quote.last),
-                 quote.volume);
-}
-```
+## main.cpp
 
 Create **`src/app/main.cpp`**:
 
 ```cpp
-#include "consoleticker.h"
 #include "marketsession.h"
-#include "replaysource.h"
-#include "sampletapes.h"
+#include "quotesource.h"
 
 #include <QCoreApplication>
+#include <QTimeZone>
 
 #include <cstdio>
 #include <memory>
 #include <print>
+#include <vector>
 
 using namespace marketwatch;
 
+namespace {
+
+  // One quote at 09:15:<second> IST on an illustrative trading day.
+  // Indian Standard Time is a fixed UTC+05:30, with no daylight saving.
+  Quote tick(const char *symbol, Price last, std::int64_t volume, int second)
+  {
+    static const QTimeZone ist(5 * 3600 + 30 * 60);
+    return Quote{QString::fromLatin1(symbol), last, volume,
+        QDateTime(QDate(2026, 12, 4), QTime(9, 15, second), ist)};
+  }
+
+  // Two short tapes. The prices are invented for illustration.
+  std::vector<Quote> equitiesTape()
+  {
+    return {
+        tick("RELIANCE", price(1252, 40), 18400, 1),
+        tick("INFY", price(1528, 10), 9200, 1),
+        tick("TCS", price(3141, 55), 4100, 2),
+        tick("HDFCBANK", price(998, 20), 22600, 2),
+    };
+  }
+
+  std::vector<Quote> indicesTape()
+  {
+    return {
+        tick("NIFTY 50", price(26112, 35), 0, 1),
+        tick("NIFTY BANK", price(59240, 10), 0, 2),
+        tick("NIFTY 50", price(26138, 80), 0, 4),
+    };
+  }
+
+  void printQuote(const QString &sourceId, const Quote &quote)
+  {
+    std::println("{}  {:<13} {:<11} {:>7}.{:02}  vol {:>6}",
+        quote.timestamp.toString("HH:mm:ss").toStdString(),
+        sourceId.toStdString(), quote.symbol.toStdString(), quote.last / 100,
+        quote.last % 100, quote.volume);
+  }
+
+} // namespace
+
 int main(int argc, char *argv[])
 {
-    QCoreApplication app(argc, argv);
+  QCoreApplication app(argc, argv);
 
-    std::println("MarketWatch {}", MARKETWATCH_VERSION);
+  std::println("MarketWatch {}", MARKETWATCH_VERSION);
 
-    MarketSession session;
-    session.addSource(std::make_unique<ReplaySource>("nse-equities", equitiesMorningTape()));
-    session.addSource(std::make_unique<ReplaySource>("nse-indices", indicesMorningTape()));
+  MarketSession session;
+  session.addSource(
+      std::make_unique<QuoteSource>("nse-equities", equitiesTape()));
+  session.addSource(
+      std::make_unique<QuoteSource>("nse-indices", indicesTape()));
 
-    // A config mistake: the same id twice. The session refuses it.
-    if (!session.addSource(std::make_unique<ReplaySource>("nse-indices", indicesMorningTape())))
-        std::println(stderr, "warning: duplicate source id \"nse-indices\" ignored");
+  // A config mistake: the same id twice. The session refuses it.
+  if (!session.addSource(
+          std::make_unique<QuoteSource>("nse-indices", indicesTape())))
+    std::println(
+        stderr, "warning: duplicate source id \"nse-indices\" ignored");
 
-    std::println("\nObject tree:");
-    session.dumpObjectTree(); // Qt's built-in tree printer
+  std::println("\nObject tree:");
+  session.dumpObjectTree(); // Qt's built-in tree printer
 
-    std::println("\nReplay:");
-    while (!session.allSourcesAtEnd()) {
-        for (QuoteSource *source : session.sources()) {
-            if (const auto quote = source->nextQuote())
-                printQuote(source->sourceId(), *quote);
-        }
+  std::println("\nReplay:");
+  while (!session.allSourcesAtEnd()) {
+    for (QuoteSource *source: session.sources()) {
+      if (const auto quote = source->nextQuote())
+        printQuote(source->sourceId(), *quote);
     }
+  }
 
-    return 0;
+  return 0;
 }
 ```
 
-The session lives on the stack in `main()`. It's the root, so Rule 3 is satisfied, and when `main()` returns, the sources go with it.
+The top half is just data: two short tapes from an NSE (National Stock Exchange of India) morning session, four quotes of shares and three of indices. The prices are invented for illustration, so please don't trade on them. `QTimeZone(5 * 3600 + 30 * 60)` is a fixed offset of UTC+05:30, Indian Standard Time. India has no daylight saving, so a fixed offset is exact.
 
-`dumpObjectTree()` is a debugging helper every `QObject` has. It prints the object and all its descendants. It writes through Qt's logging system (Lesson 15), which goes to `stderr`, so in Qt Creator its lines can land slightly out of order relative to `std::println`'s.
+`printQuote()` prints a price as rupees and paise by splitting it with `/ 100` and `% 100`. That's fine for the positive prices we have today; Lesson 8 replaces it with a proper formatter.
+
+The interesting part is `main()`:
+
+- The session lives on the stack. It's the root, so Rule 3 is satisfied, and when `main()` returns, the sources go with it.
+- Each source is created with `std::make_unique` and handed to the session. Nobody calls `delete` anywhere.
+- The third `addSource()` repeats an id, so the session refuses it and the rejected source is cleaned up by its `unique_ptr`.
+- `dumpObjectTree()` is a debugging helper every `QObject` has. It prints the object and all its descendants. It writes through Qt's logging system (Lesson 15), which goes to `stderr`, so in Qt Creator its lines can land slightly out of order relative to `std::println`'s.
 
 We also create a `QCoreApplication` without using it yet. Many Qt classes expect one to exist, so it's a good habit to create it first thing. Lesson 9 is all about it.
 
 ## Build and run
 
-Open `MarketWatch/CMakeLists.txt` in Qt Creator, select your clang kit, and build. Pick `marketwatch` as the run target (the monitor icon in the bottom-left) and run it. In a terminal, the output looks like this:
+Open `MarketWatch/CMakeLists.txt` in Qt Creator, select your clang kit, Debug & Release targets, and build. Pick `marketwatch` as the run target (the monitor icon in the bottom-left) and run it. In a terminal, the output looks like this:
 
 ```text
 MarketWatch 0.1.0
@@ -1149,8 +867,8 @@ warning: duplicate source id "nse-indices" ignored
 
 Object tree:
 marketwatch::MarketSession::session
-    marketwatch::ReplaySource::nse-equities
-    marketwatch::ReplaySource::nse-indices
+    marketwatch::QuoteSource::nse-equities
+    marketwatch::QuoteSource::nse-indices
 
 Replay:
 09:15:01  nse-equities  RELIANCE       1252.40  vol  18400
@@ -1160,127 +878,22 @@ Replay:
 09:15:02  nse-equities  TCS            3141.55  vol   4100
 09:15:04  nse-indices   NIFTY 50      26138.80  vol      0
 09:15:02  nse-equities  HDFCBANK        998.20  vol  22600
-...
-09:15:08  nse-equities  INFY           1531.20  vol   6400
 ```
 
-[SCREENSHOT 2: Projects view showing MarketWatch with the marketwatch_core, marketwatch and tst_marketsession targets]
+![Application Running in Terminal](images/marketwatch-run-in-terminal.png)
 
-The tree has exactly what we expect: the duplicate was rejected, and its `unique_ptr` cleaned it up.
+The tree has exactly what we expect: two sources under the session, and no trace of the duplicate.
 
 Look at the timestamps in the replay. They jump back and forth (09:15:04, then 09:15:02). Our `while` loop takes one quote from each source in turn, as fast as it can, ignoring the tape's timing. Real feeds don't work like that. Lessons 8 and 9 fix it.
 
-## Testing the ownership rules
+### Try it
 
-The lab *showed* us the rules. Tests make sure MarketWatch keeps following them. Create **`tests/tst_marketsession.cpp`**:
+Two quick experiments that prove the rules on the real classes:
 
-```cpp
-#include "marketsession.h"
-#include "replaysource.h"
-#include "sampletapes.h"
+- Add `session.removeSource("nse-equities");` before `dumpObjectTree()`. The tree shrinks to one source, and only index quotes are replayed (Rule 2).
+- Give `QuoteSource` a destructor that prints its id, as `Node` did in the lab. Run again and watch both sources say goodbye after the last quote, when `main()` returns (Rule 1).
 
-#include <QPointer>
-#include <QTest>
-
-#include <memory>
-
-using namespace marketwatch;
-
-class TestMarketSession : public QObject
-{
-    Q_OBJECT
-
-private slots:
-    void sessionDeletesItsSources();
-    void duplicateIdIsRejected();
-    void removeSourceDeletesIt();
-    void deletingAChildDirectlyIsSafe();
-    void findsSourceById();
-    void replayStopsAtEndOfTape();
-};
-
-void TestMarketSession::sessionDeletesItsSources()
-{
-    QPointer<QuoteSource> watcher;
-    {
-        MarketSession session;
-        watcher = session.addSource(
-            std::make_unique<ReplaySource>("nse-equities", equitiesMorningTape()));
-        QVERIFY(!watcher.isNull());
-        QCOMPARE(watcher->parent(), &session);
-    } // session destroyed here, and its children with it
-
-    QVERIFY(watcher.isNull());
-}
-
-void TestMarketSession::duplicateIdIsRejected()
-{
-    MarketSession session;
-    QVERIFY(session.addSource(std::make_unique<ReplaySource>("nse-indices", indicesMorningTape())));
-    QCOMPARE(session.addSource(std::make_unique<ReplaySource>("nse-indices", indicesMorningTape())),
-             nullptr);
-    QCOMPARE(session.sources().size(), 1);
-}
-
-void TestMarketSession::removeSourceDeletesIt()
-{
-    MarketSession session;
-    QPointer<QuoteSource> equities = session.addSource(
-        std::make_unique<ReplaySource>("nse-equities", equitiesMorningTape()));
-    session.addSource(std::make_unique<ReplaySource>("nse-indices", indicesMorningTape()));
-
-    QVERIFY(session.removeSource("nse-equities"));
-    QVERIFY(equities.isNull());
-    QCOMPARE(session.sources().size(), 1);
-    QVERIFY(!session.removeSource("nse-equities")); // already gone
-}
-
-void TestMarketSession::deletingAChildDirectlyIsSafe()
-{
-    MarketSession session;
-    QuoteSource *indices = session.addSource(
-        std::make_unique<ReplaySource>("nse-indices", indicesMorningTape()));
-
-    delete indices; // the child tells its parent on the way out
-    QVERIFY(session.sources().isEmpty());
-} // no double delete when session goes out of scope
-
-void TestMarketSession::findsSourceById()
-{
-    MarketSession session;
-    session.addSource(std::make_unique<ReplaySource>("nse-equities", equitiesMorningTape()));
-
-    QVERIFY(session.source("nse-equities") != nullptr);
-    QCOMPARE(session.source("nse-futures"), nullptr);
-}
-
-void TestMarketSession::replayStopsAtEndOfTape()
-{
-    ReplaySource source("nse-indices", indicesMorningTape());
-    QCOMPARE(source.remaining(), qsizetype{6});
-
-    int delivered = 0;
-    while (source.nextQuote())
-        ++delivered;
-
-    QCOMPARE(delivered, 6);
-    QVERIFY(source.atEnd());
-    QVERIFY(!source.nextQuote().has_value());
-}
-
-QTEST_APPLESS_MAIN(TestMarketSession)
-#include "tst_marketsession.moc"
-```
-
-Each test pins one rule to the real classes, using `QPointer` (Rule 6) to see whether an object still exists:
-
-- **`sessionDeletesItsSources`**: Rule 1. The `QPointer` goes null when the session's scope ends.
-- **`removeSourceDeletesIt`** and **`deletingAChildDirectlyIsSafe`**: Rule 2. If the session tried to delete the source again at the closing brace, the test would crash.
-- **`duplicateIdIsRejected`**: the early return in `addSource()`.
-
-Build, then run the tests from Qt Creator's **Tests** view (**Run All Tests**), or with `ctest` exactly as in Lesson 6. Point `--test-dir` at Qt Creator's build folder (something like `build/Qt_6_12_1_Clang-Debug`; **Projects > Build Settings > Build directory** shows yours), or at a `build/terminal-debug` folder if you build from the terminal.
-
-[SCREENSHOT 3: Qt Creator Test Results pane with all six tst_marketsession tests passing]
+In Lesson 8 we turn checks like these into proper unit tests.
 
 ---
 
@@ -1290,7 +903,7 @@ Build, then run the tests from Qt Creator's **Tests** view (**Run All Tests**), 
 moc didn't run for that class. Check the header is listed in `src/core/CMakeLists.txt`. In the lab, check the `#include "lab07_objects.moc"` line at the bottom. If you added `Q_OBJECT` to an existing file, re-run CMake (**Build > Run CMake**) so AUTOMOC notices, then rebuild.
 
 **`call to implicitly-deleted copy constructor of ...`** (or "use of deleted function").
-You tried to copy or move a `QObject`, perhaps by passing it by value or storing it in a `std::vector<ReplaySource>`. Use pointers or references, or `std::vector<std::unique_ptr<ReplaySource>>` for top-level objects.
+You tried to copy or move a `QObject`, perhaps by passing it by value or storing it in a `std::vector<QuoteSource>`. Use pointers or references, or `std::vector<std::unique_ptr<QuoteSource>>` for top-level objects.
 
 **Crash when `main()` returns, or a "double free" message.**
 Something is deleted twice. Usual suspects: a stack object with a parent (Rule 3), a `unique_ptr` that still owns an object you gave a parent (Rule 5, forgot `release()`), or a `delete` on an object you don't own.
@@ -1311,14 +924,3 @@ In **Lesson 8** we flip it around. Sources *announce* new quotes with **signals*
 
 See you there.
 
----
-
-## Sources
-
-All accessed December 14, 2026.
-
-- [Object Trees & Ownership](https://doc.qt.io/qt-6.12/objecttrees.html), Qt 6.12 documentation. Parents deleting children, children leaving their parent on deletion, and the stack declaration-order example.
-- [QObject Class](https://doc.qt.io/qt-6.12/qobject.html), Qt 6.12 documentation. `setParent`, `children`, `findChild`, `findChildren`, `Qt::FindDirectChildrenOnly`, `dumpObjectTree`, and why `QObject` has no copy constructor.
-- [The Meta-Object System](https://doc.qt.io/qt-6.12/metaobjects.html), Qt 6.12 documentation. What `Q_OBJECT` and moc provide.
-- [QPointer Class](https://doc.qt.io/qt-6.12/qpointer.html), Qt 6.12 documentation. Guarded pointers and their thread-safety limits.
-- [std::weak_ptr](https://en.cppreference.com/w/cpp/memory/weak_ptr), cppreference.com. For the comparison with `QPointer`.
