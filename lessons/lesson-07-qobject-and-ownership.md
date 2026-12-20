@@ -110,7 +110,7 @@ qt_standard_project_setup()
 
 # add_lab(<name>): builds <name>.cpp into an executable called <name>
 function(add_lab name)
-    qt_add_executable(${name} ${name}.cpp)
+    qt_add_executable(${name} ${name}.h ${name}.cpp)
     target_link_libraries(${name} PRIVATE Qt6::Core)
     target_compile_options(${name} PRIVATE -Wall -Wextra -Wpedantic -Wshadow)
 endfunction()

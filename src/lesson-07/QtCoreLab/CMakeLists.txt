@@ -20,3 +20,4 @@ function(add_lab name)
 endfunction()
 
 add_lab(lab07_objects)
+add_lab(lab08_signals)
