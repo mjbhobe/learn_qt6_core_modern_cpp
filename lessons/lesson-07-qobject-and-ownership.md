@@ -425,6 +425,8 @@ Remember the second running project from Lesson 1, the feed and market-data aggr
 
 So what does a market-data aggregator actually do? Think of a broker's trading app, a wealth-management dashboard, or a bank's treasury desk. Each needs prices from many places at once: share prices from a stock exchange, gold and crude oil prices from a commodity exchange, the rupee-dollar rate from a currency feed, and mutual fund NAVs published once a day. Each place speaks its own format, updates at its own pace, and goes quiet at its own times. The aggregator is the piece in the middle. It connects to every source, turns each one's data into one common shape (symbol, price, volume, time), keeps the latest value for every instrument, and hands that single clean view to the screens, reports and alerts downstream. When one source stalls, the rest keep flowing, and the aggregator notices and retries.
 
+![A market-data aggregator between its sources and the price book](images/aggregator-overview.png)
+
 The sources are real and varied. In India, live equity and derivative prices come from the exchanges, the NSE and the BSE, usually through vendors the exchanges authorize to redistribute their feeds, and commodity prices come from the MCX. Many retail-facing apps instead take prices from a broker's API, such as Zerodha's Kite Connect or Upstox's API. Slower sources matter too: AMFI publishes mutual fund NAVs once a day, and FBIL publishes the rupee's reference exchange rates. Banks and large funds often add global terminals and feeds such as Bloomberg or LSEG (formerly Refinitiv). Each of these is a "source" in our engine's terms.
 
 That's **MarketWatch**. Over Part 2 it grows like this:
