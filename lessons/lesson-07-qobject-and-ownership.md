@@ -445,6 +445,8 @@ Today's version is deliberately tiny: five C++ files, and only two of them are `
 - **`QuoteSource`**: a `QObject` that hands out quotes. Like `Node`, it has a name and a parent.
 - **`MarketSession`**: the root of the tree. It owns every source, like `session` in the lab.
 
+![MarketWatch - Classes](images/marketwatch-lesson07-classes.png)
+
 Everything else (sample data, a console printer, tests) arrives in later lessons, when we actually need it.
 
 ## Set up the project
