@@ -436,6 +436,8 @@ That's **MarketWatch**. Over Part 2 it grows like this:
 
 Where do the prices come from? For now, from a recorded "tape" of quotes that a source plays back one at a time. Trading systems use the same trick to test against yesterday's market, and it lets us build the whole engine offline. In Part 8 we add a source that fetches live prices over HTTP.
 
+A **tape** is simply the list of trades and price updates for a market, in the order they happened. The name goes back to the late 1800s, when a "stock ticker" machine printed each trade onto a narrow strip of paper tape as it came in over the telegraph wire: a symbol, a price, a quantity, over and over. The paper is long gone, but traders still say "the tape" for that running record, and "reading the tape" for watching it. A recorded tape is a saved copy of that record, say the first few minutes of a trading morning, that a program can play back later as if it were happening live. Ours is a short list of quotes we type into the code.
+
 Today's version is deliberately tiny: five C++ files, and only two of them are `QObject` classes. They map straight onto the lab:
 
 - **`QuoteSource`**: a `QObject` that hands out quotes. Like `Node`, it has a name and a parent.
