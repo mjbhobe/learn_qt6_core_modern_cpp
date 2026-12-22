@@ -1,43 +1,33 @@
 #pragma once
 
 #include <QObject>
+#include <QString>
 
-#include <print>
-
-namespace {
-
-  // Prices in paise, as in MarketWatch. 153340 -> "1533.40"
-  std::string rupees(qint64 paise)
-  {
-    return std::format("{}.{:02}", paise / 100, paise % 100);
-  }
-
-} // namespace
-
-// The sender: announces every new price.
-class PriceTicker : public QObject {
+// The sender: one share and its last traded price. Change the price
+// through setPrice(), and the Stock tells everyone who's listening.
+class Stock : public QObject {
     Q_OBJECT
   public:
-    void publish(const QString &symbol, qint64 paise)
-    {
-      std::println("  publish({}) emits...", symbol.toStdString());
-      emit priceChanged(symbol, paise);
-      std::println("  ...and emit has returned");
-    }
+    explicit Stock(const QString &symbol, QObject *parent = nullptr);
+
+    QString symbol() const;
+    qint64 price() const;
+    void setPrice(qint64 paise);
 
   signals:
     void priceChanged(const QString &symbol, qint64 paise);
+  private:
+    QString m_symbol;
+    qint64 m_price = 0;
 };
 
-
 // A receiver with an ordinary member function as its slot.
-
 class TradeLog : public QObject {
     Q_OBJECT
 
   public slots:
-    void record(const QString &symbol, qint64 paise)
-    {
-      std::println("    [log] {} at {}", symbol.toStdString(), rupees(paise));
-    }
+    void record(const QString &symbol, qint64 paise);
 };
+
+// A free function can be a slot too.
+void printToScreen(const QString &symbol, qint64 paise);
