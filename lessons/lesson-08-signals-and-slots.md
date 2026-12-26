@@ -1352,15 +1352,3 @@ The price-sources talk and the price-book listens. But look at the timestamps: t
 In **Lesson 9** we replace the loop with Qt's **event loop**. We'll meet `QCoreApplication` properly, poll each source on its own **`QTimer`**, back off when a source fails, learn when `deleteLater()` is the only safe way to delete, and write tests that run an event loop.
 
 See you there.
-
----
-
-## Sources
-
-All accessed December 6, 2026.
-
-- [Signals & Slots](https://doc.qt.io/qt-6.12/signalsandslots.html), Qt 6.12 documentation. Signal and slot rules, call order, `emit`, and automatic disconnection.
-- [Differences between String-Based and Functor-Based Connections](https://doc.qt.io/qt-6.12/signalsandslots-syntaxes.html), Qt 6.12 documentation. `SIGNAL()`/`SLOT()` versus pointer-to-member syntax, `qOverload`.
-- [QObject::connect](https://doc.qt.io/qt-6.12/qobject.html#connect), Qt 6.12 documentation. Context objects, `QMetaObject::Connection`, and `Qt::ConnectionType` flags including `Qt::UniqueConnection` and `Qt::SingleShotConnection`.
-- [QSignalSpy Class](https://doc.qt.io/qt-6.12/qsignalspy.html), Qt 6.12 documentation. Recording emissions and their arguments.
-- [std::function](https://en.cppreference.com/w/cpp/utility/functional/function), cppreference.com. For the callback comparison.
